@@ -311,6 +311,10 @@ public partial class MainWindow
     }
     private void RepeatButton_Click(object? sender, RoutedEventArgs? e)
     {
+        SwtichRepeatMode();
+    }
+    private void SwtichRepeatMode()
+    {
         switch (Player.RepeatMode)
         {
             case RepeatMode.NoRepeat:
@@ -326,7 +330,6 @@ public partial class MainWindow
                 break;
         }
     }
-
     private void PlayTrackMenuItem_Click(object sender, RoutedEventArgs e)
     {
         if (TracksDataGrid.SelectedItem is Track selectedTrack)
@@ -534,7 +537,7 @@ public partial class MainWindow
             if (result == true)
             {
                 e.Handled = true;
-                int[] trackIds = tracksToDelete.Select(track => track.Id).ToArray();
+                int[] trackIds = [.. tracksToDelete.Select(track => track.Id)];
                 try
                 {
                     await Task.Run(() =>
@@ -553,13 +556,20 @@ public partial class MainWindow
                 catch (Exception ex)
                 {
                     App.LogException(ex, "RemoveTracksFromPlaylist");
-                    NotificationWindow.Show($"Не удалось удалить треки: {ex.Message}", this);
+                    string message = (string)Application.Current.TryFindResource("LngError") ?? "Error:";
+                    NotificationWindow.Show($"{message} {ex.Message}", this);
                 }
             }
             e.Handled = true;
         }
     }
-
+    private static void RefreshPlaylistNumbers(List<Track> displayedTracks)
+    {
+        for (int i = 0; i < displayedTracks.Count; i++)
+        {
+            displayedTracks[i].NumberTrackInPlaylist = i + 1;
+        }
+    }
     private void UndoLastTrackReorder()
     {
         var currentPlaylist = Library.CurrentPlaylist;

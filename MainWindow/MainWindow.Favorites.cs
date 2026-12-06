@@ -3,13 +3,16 @@ using System.Windows.Media;
 using QAMP.Dialogs;
 using QAMP.Models;
 using QAMP.Services;
-using QAMP.ViewModels;
 
 namespace QAMP;
 
 public partial class MainWindow
 {
     private async void FavoriteButton_Click(object? sender, RoutedEventArgs? e)
+    {
+        AddOrRemoveToFavorites();
+    }
+    private async void AddOrRemoveToFavorites()
     {
         if (Player.CurrentTrack == null)
         {
@@ -18,7 +21,7 @@ public partial class MainWindow
             return;
         }
 
-        var favoritePlaylist = Library.Playlists.FirstOrDefault(p => p.Name == MusicLibrary.FavoritesName);
+        var favoritePlaylist = Library.Playlists.FirstOrDefault(p => p.Id == SystemPlaylistIds.Favorites);
         if (favoritePlaylist == null)
         {
 
@@ -73,7 +76,7 @@ public partial class MainWindow
         }
         else if (track != null)
         {
-            var favoritePlaylist = Library.Playlists.FirstOrDefault(p => p.Name == MusicLibrary.FavoritesName);
+            var favoritePlaylist = Library.Playlists.FirstOrDefault(p => p.Id == SystemPlaylistIds.Favorites);
             isFavorite = favoritePlaylist?.Tracks.Any(t => t.Path == track.Path) ?? false;
         }
         else

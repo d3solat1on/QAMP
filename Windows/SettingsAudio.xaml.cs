@@ -14,12 +14,14 @@ namespace QAMP.Windows
         private bool isInitializing;
         private readonly PlayerService _player;
         private List<EqBandViewModel>? _bands;
-
+        
         public SettingsAudio()
         {
             isInitializing = true;
             InitializeComponent();
             _player = PlayerService.Instance;
+            _player.TrackChanged += Player_TrackChanged;
+            Closed += SettingsAudio_Closed;
             LoadEqualizerData();
         }
 
@@ -28,7 +30,7 @@ namespace QAMP.Windows
             isInitializing = true;
             _bands = [];
             float[] freqs = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Audio;
 
             for (int i = 0; i < freqs.Length; i++)
             {
@@ -42,7 +44,7 @@ namespace QAMP.Windows
             }
 
             EqItemsControl.ItemsSource = _bands;
-            SetPresetComboBoxValue(config.EqualizerPreset);
+            SetPresetComboBoxValue(_player.GetActiveEqualizerPresetName());
             ApplySavedGains();
             LoadAudioSettings();
             isInitializing = false;
@@ -50,7 +52,11 @@ namespace QAMP.Windows
 
         private void LoadAudioSettings()
         {
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Audio;
+
+            AutoEQ.IsChecked = config.UseAutoEQ;
+            UseCustomEQWhenGenreIsNull.IsChecked = config.UseCustomEQWhenGenreIsNull;
+            DontUseCustomEQWhenGenreIsNull.IsChecked = !config.UseCustomEQWhenGenreIsNull;
 
             ReverbEnabled.IsChecked = config.ReverbEnabled;
             ReverbLevelSlider.Value = config.ReverbLevel;
@@ -96,10 +102,10 @@ namespace QAMP.Windows
             if (isInitializing) return;
             if (OutputDeviceComboBox.SelectedItem is OutputDeviceInfo device)
             {
-                var config = SettingsManager.Instance.Config;
+                var config = SettingsManager.Instance.Audio;
                 config.OutputDeviceId = device.Id;
                 config.OutputDeviceName = device.Name;
-                SettingsManager.Instance.Save();
+                SettingsManager.Instance.SaveAudio();
                 _player.SetOutputDevice(device.Id);
             }
         }
@@ -112,9 +118,9 @@ namespace QAMP.Windows
                 float newValue = (float)e.NewValue;
                 _player.EqGains[band.Index] = newValue;
 
-                var config = SettingsManager.Instance.Config;
+                var config = SettingsManager.Instance.Audio;
                 config.EqualizerGains[band.Index] = newValue;
-                SettingsManager.Instance.Save();
+                SettingsManager.Instance.SaveAudio();
 
                 // Применить эквалайзер к текущему потоку в реальном времени
                 _player.ApplyCurrentEqGains();
@@ -125,55 +131,39 @@ namespace QAMP.Windows
         private void PresetComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (isInitializing) return;
+
             if (PresetComboBox.SelectedItem is ComboBoxItem item)
             {
                 string presetName = item.Content?.ToString() ?? "Default";
-                switch (presetName)
-                {
-
-                    case "Custom":
-                        ApplyPreset([.. SettingsManager.Instance.Config.CustomEqualizerGains.Select(g => (float)g)]);
-                        break;
-                    case "Default":
-                        ApplyPreset([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-                        break;
-                    case "Bass Boost":
-                        ApplyPreset([8, 10, 7, 3, 0, 0, 2, 4, 6, 5]);
-                        break;
-                    case "Rock":
-                        ApplyPreset([5, 4, 3, 1, -1, -1, 2, 4, 5, 3]);
-                        break;
-                    case "Classical":
-                        ApplyPreset([4, 3, 2, 1, 1, 1, 2, 3, 4, 4]);
-                        break;
-                    case "Pop":
-                        ApplyPreset([-2, -1, 1, 2, 4, 4, 3, 1, -1, -2]);
-                        break;
-                    case "Lo-Fi":
-                        ApplyPreset([4, 3, 2, 2, 3, 4, 3, 1, -3, -5]);
-                        break;
-                    case "Electronic":
-                        ApplyPreset([7, 6, 3, -1, -3, -3, 0, 4, 7, 8]);
-                        break;
-                    case "Vocal":
-                        ApplyPreset([-5, -4, -2, 2, 5, 6, 4, 2, 0, -2]);
-                        break;
-                    case "Metal":
-                        ApplyPreset([6, 5, 2, -2, -3, -1, 3, 5, 4, 2]);
-                        break;
-                    case "808":
-                        ApplyPreset([12, 11, 8, 2, -2, -1, 1, 4, 8, 10]);
-                        break;
-                    default:
-                        break;
-                }
-
-                var config = SettingsManager.Instance.Config;
-                config.EqualizerPreset = presetName;
-                SettingsManager.Instance.Save();
+                ApplyPresetByName(presetName);
             }
         }
 
+        private bool ApplyPresetByName(string presetName)
+        {
+            float[]? gains;
+
+            if (string.Equals(presetName, "Custom", StringComparison.OrdinalIgnoreCase))
+            {
+                gains = SettingsManager.Instance.Audio.CustomEqualizerGains?
+                    .Select(g => (float)g)
+                    .ToArray();
+            }
+            else
+            {
+                Models.EqualizerPresets.Presets.TryGetValue(presetName, out gains);
+            }
+
+            if (gains is null || gains.Length == 0)
+                return false;
+
+            ApplyPreset(gains);
+
+            var config = SettingsManager.Instance.Audio;
+            config.EqualizerPreset = presetName;
+            SettingsManager.Instance.SaveAudio();
+            return true;
+        }
         private void ApplyPreset(float[] gains)
         {
             if (_bands == null) return;
@@ -185,13 +175,13 @@ namespace QAMP.Windows
 
             _player.UpdateEqualizerGains(gains);
 
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Audio;
             for (int i = 0; i < gains.Length; i++)
             {
                 config.EqualizerGains[i] = gains[i];
             }
             config.EqualizerPreset = GetCurrentPresetName();
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveAudio();
 
             DrawEqGraph();
         }
@@ -200,13 +190,13 @@ namespace QAMP.Windows
         {
             if (_bands == null) return;
 
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Audio;
             for (int i = 0; i < _bands.Count; i++)
             {
                 config.CustomEqualizerGains[i] = _bands[i].Gain;
             }
             config.EqualizerPreset = "Custom";
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveAudio();
             SetPresetComboBoxValue("Custom");
         }
 
@@ -223,7 +213,7 @@ namespace QAMP.Windows
         private async void AudioProcessingSettingChanged(object sender, RoutedEventArgs e)
         {
             if (isInitializing) return;
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Audio;
             bool wasapiModeChanged = config.UseWASAPI != (WASAPIEnabled.IsChecked ?? false);
             config.ReverbEnabled = ReverbEnabled.IsChecked ?? false;
             config.EchoEnabled = EchoEnabled.IsChecked ?? false;
@@ -232,7 +222,7 @@ namespace QAMP.Windows
             config.CompressorEnabled = CompressorEnabled.IsChecked ?? false;
             config.CrossfadeEnabled = CrossfadeEnabled.IsChecked ?? false;
             config.UseWASAPI = WASAPIEnabled.IsChecked ?? false;
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveAudio();
             if (wasapiModeChanged)
             {
                 await _player.SwitchOutputModeAsync(config.UseWASAPI);
@@ -240,24 +230,73 @@ namespace QAMP.Windows
             _player.ApplyAudioEffects();
         }
 
+        private void AutoEQChecked(object sender, RoutedEventArgs e)
+        {
+            if (isInitializing) return;
+            var config = SettingsManager.Instance.Audio;
+            config.UseAutoEQ = AutoEQ.IsChecked ?? false;
+            config.UseCustomEQWhenGenreIsNull = UseCustomEQWhenGenreIsNull.IsChecked ?? false;
+            SettingsManager.Instance.SaveAudio();
+            _player.ApplyEqualizerForCurrentTrack();
+            UpdatePresetSelection();
+        }
+
+        private void Player_TrackChanged(Track track)
+        {
+            if (Dispatcher.CheckAccess())
+            {
+                UpdatePresetSelection();
+            }
+            else
+            {
+                Dispatcher.BeginInvoke(new Action(UpdatePresetSelection));
+            }
+        }
+
+        private void SettingsAudio_Closed(object? sender, EventArgs e)
+        {
+            _player.TrackChanged -= Player_TrackChanged;
+        }
+
+        private void UpdatePresetSelection()
+        {
+            bool wasInitializing = isInitializing;
+            isInitializing = true;
+            try
+            {
+                SetPresetComboBoxValue(_player.GetActiveEqualizerPresetName());
+
+                if (_bands != null)
+                {
+                    for (int i = 0; i < _bands.Count && i < _player.EqGains.Length; i++)
+                        _bands[i].Gain = _player.EqGains[i];
+                }
+
+                DrawEqGraph();
+            }
+            finally
+            {
+                isInitializing = wasInitializing;
+            }
+        }
 
         private void ReverbLevelSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
             if (isInitializing) return;
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Audio;
             config.ReverbLevel = e.NewValue;
             ReverbLevelText.Text = $"{e.NewValue:F0}%";
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveAudio();
             _player.ApplyAudioEffects();
         }
 
         private void EchoDelaySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
             if (isInitializing) return;
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Audio;
             config.EchoDelay = e.NewValue;
             EchoDelayText.Text = $"{e.NewValue:F0} ms";
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveAudio();
             _player.ApplyAudioEffects();
         }
 
@@ -265,41 +304,41 @@ namespace QAMP.Windows
         {
             if (isInitializing) return;
             if (TempoSlider == null || PitchSlider == null || TempoText == null || PitchText == null) return;
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Audio;
             config.Tempo = TempoSlider.Value;
             config.Pitch = PitchSlider.Value;
             TempoText.Text = $"{config.Tempo:F2}x";
             PitchText.Text = $"{config.Pitch:F2}x";
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveAudio();
             _player.ApplyPlaybackRate(config.Tempo, config.Pitch);
         }
 
         private void CrossfadeDurationSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
             if (isInitializing) return;
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Audio;
             config.CrossfadeDuration = e.NewValue;
             CrossfadeDurationText.Text = $"{e.NewValue:F1} s";
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveAudio();
         }
 
         private void CompressorThresholdSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
             if (isInitializing) return;
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Audio;
             config.CompressorThreshold = e.NewValue;
             CompressorThresholdText.Text = $"{e.NewValue:F2}";
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveAudio();
             _player.ApplyAudioEffects();
         }
 
         private void BalanceSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
             if (isInitializing) return;
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Audio;
             config.Balance = e.NewValue;
             BalanceText.Text = $"{e.NewValue:F2}";
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveAudio();
             _player.SetBalance((float)e.NewValue);
         }
 
@@ -315,7 +354,7 @@ namespace QAMP.Windows
             bool wasapiModeChanged = false;
             try
             {
-                var config = SettingsManager.Instance.Config;
+                var config = SettingsManager.Instance.Audio;
                 wasapiModeChanged = config.UseWASAPI;
 
                 for (int i = 0; i < config.EqualizerGains.Length; i++)
@@ -338,7 +377,9 @@ namespace QAMP.Windows
                 config.CrossfadeEnabled = true;
                 config.CrossfadeDuration = 3.0;
                 config.UseWASAPI = false;
-                SettingsManager.Instance.Save();
+                config.UseAutoEQ = false;
+                config.UseCustomEQWhenGenreIsNull = false;
+                SettingsManager.Instance.SaveAudio();
 
                 if (_bands != null)
                 {
@@ -353,6 +394,8 @@ namespace QAMP.Windows
                     _player.EqGains[i] = 0f;
                 }
 
+                AutoEQ.IsChecked = false;
+                DontUseCustomEQWhenGenreIsNull.IsChecked = true;
                 ReverbEnabled.IsChecked = false;
                 ReverbLevelSlider.Value = 50.0;
                 ReverbLevelText.Text = "50%";
@@ -404,19 +447,34 @@ namespace QAMP.Windows
         {
             if (_player == null) return;
 
-            var config = SettingsManager.Instance.Config;
-            for (int i = 0; i < config.EqualizerGains.Length && i < _player.EqGains.Length; i++)
+            var config = SettingsManager.Instance.Audio;
+            if (config.UseAutoEQ && _player.CurrentTrack != null)
             {
-                _player.EqGains[i] = (float)config.EqualizerGains[i];
+                _player.ApplyEqualizerForCurrentTrack();
             }
-            _player.ApplyCurrentEqGains();
+            else
+            {
+                for (int i = 0; i < config.EqualizerGains.Length && i < _player.EqGains.Length; i++)
+                    _player.EqGains[i] = (float)config.EqualizerGains[i];
+
+                _player.ApplyCurrentEqGains();
+            }
+
+            UpdatePresetSelection();
         }
 
         private void SetPresetComboBoxValue(string presetName)
         {
+            if (string.Equals(presetName, "Custom", StringComparison.OrdinalIgnoreCase))
+            {
+                PresetComboBox.SelectedIndex = 0;
+                return;
+            }
+
             for (int i = 0; i < PresetComboBox.Items.Count; i++)
             {
-                if (PresetComboBox.Items[i] is ComboBoxItem item && item.Content?.ToString() == presetName)
+                if (PresetComboBox.Items[i] is ComboBoxItem item
+                    && string.Equals(item.Content?.ToString(), presetName, StringComparison.OrdinalIgnoreCase))
                 {
                     PresetComboBox.SelectedIndex = i;
                     return;

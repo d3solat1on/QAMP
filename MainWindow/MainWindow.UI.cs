@@ -52,8 +52,12 @@ public partial class MainWindow
 
 #if DEBUG
                 Title = $"{track.Executor} — {track.Name} | QAMP [DEBUG]";
+                App.TrayIcon?.ToolTipText = $"{track.Executor} - {track.Name} | QAMP [DEBUG]";
+
 #else
                 Title = $"{track.Executor} — {track.Name} | QAMP";
+                App.TrayIcon?.ToolTipText = $"{track.Executor} - {track.Name}";
+
 #endif
 
                 if (_mediaManager != null)
@@ -68,7 +72,6 @@ public partial class MainWindow
 
                 UpdateTrackCover();
 
-                System.Diagnostics.Debug.WriteLine($"OnTrackChanged successful: {track.Name}");
             }
             catch (Exception ex)
             {
@@ -130,9 +133,6 @@ public partial class MainWindow
     }
     private void UpdateNowPlayingInfo(Track? track)
     {
-        System.Diagnostics.Debug.WriteLine($"UpdateNowPlayingInfo: {track?.Name ?? "null"}");
-        // System.Diagnostics.Debug.WriteLine($"Cover art size for a new track: {MemoryProfiler.GetSizeCoverTrack(track)} bytes");
-        // System.Diagnostics.Debug.WriteLine($"Size of cover art for the old track in Library: {MemoryProfiler.GetSizeCoverTrack(Library.CurrentTrack)} bytes");
 
         Library.CurrentTrack?.UnloadCover();
         if (track == null)
@@ -289,9 +289,9 @@ public partial class MainWindow
             }
         });
     }
-    private async Task ReplaceBackgroundImageFromPath(string path)
+    private static async Task ReplaceBackgroundImageFromPath(string path)
     {
-        var config = _settingsManager.Config;
+        var config = SettingsManager.Instance.Graphics;
         if (config == null) return;
 
         try
@@ -302,7 +302,7 @@ public partial class MainWindow
 
             config.CustomBackgroundPath = path;
             config.UseCustomBackground = true;
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveGraphics();
 
         }
         catch (Exception ex)
@@ -313,7 +313,7 @@ public partial class MainWindow
     }
     private void ToggleDebugConsole()
     {
-        if (_settingsManager.Config.UseConsole)
+        if (SettingsManager.Instance.System.UseConsole)
         {
             if (DebugConsoleContainer.Visibility == Visibility.Visible)
             {
@@ -327,7 +327,7 @@ public partial class MainWindow
     }
     private void ToggleLeftZona_Click(object sender, RoutedEventArgs e)
     {
-        ColumnDefinition? playlistColumn = SettingsManager.Instance.Config.IsNowPlayingOnLeft ? RightColumn : LeftColumn;
+        ColumnDefinition? playlistColumn = SettingsManager.Instance.Graphics.IsNowPlayingOnLeft ? RightColumn : LeftColumn;
         if (LeftPanelIsOpen)
         {
             playlistColumn.Width = new GridLength(75);
@@ -380,7 +380,7 @@ public partial class MainWindow
 
     public void ApplyPanelLayout()
     {
-        var config = SettingsManager.Instance.Config;
+        var config = SettingsManager.Instance.Graphics;
         bool nowPlayingOnLeft = config.IsNowPlayingOnLeft;
         bool nowPlayingIsVisible = config.IsNowPlayingIsVisible;
 
@@ -410,7 +410,7 @@ public partial class MainWindow
 
     public void ApplyTrackColumnVisibility()
     {
-        var config = SettingsManager.Instance.Config;
+        var config = SettingsManager.Instance.Graphics;
         bool showExtendedColumns = !config.IsCompactMode;
 
         CoverColumn.Visibility = (config.ShowTrackCoverColumn ?? showExtendedColumns)
@@ -420,6 +420,7 @@ public partial class MainWindow
         ArtistColumn.Visibility = (config.ShowTrackArtistColumn ?? true) ? Visibility.Visible : Visibility.Collapsed;
         AlbumColumn.Visibility = (config.ShowTrackAlbumColumn ?? true) ? Visibility.Visible : Visibility.Collapsed;
         DurationColumn.Visibility = (config.ShowTrackDurationColumn ?? true) ? Visibility.Visible : Visibility.Collapsed;
+        NumberTrack.Visibility = (config.ShowTrackNubmerColumn ?? true) ? Visibility.Visible : Visibility.Collapsed;
         BitrateColumn.Visibility = (config.ShowTrackBitrateColumn ?? showExtendedColumns)
             ? Visibility.Visible
             : Visibility.Collapsed;

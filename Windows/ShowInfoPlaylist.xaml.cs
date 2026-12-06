@@ -21,10 +21,62 @@ public partial class ShowInfoPlaylist : Window
     public ShowInfoPlaylist(Playlist playlist) : this()
     {
         _playlist = playlist;
-        DataContext = playlist; 
+        DataContext = playlist;
+        ChangeTitle();
+        ChangeDescription();
         LoadDurationAsync();
     }
+    private void ChangeTitle()
+    {
+        if (!_playlist.IsSystemPlaylist)
+        {
+            NameTextBlock.Text = _playlist.Name;
+            return;
+        }
+        
+        string fallback = "Failed to retrieve data";
 
+        string? resourceKey = _playlist.Id == SystemPlaylistIds.Favorites
+            ? "LngFavoritesPlaylist"
+            : _playlist.DynamicType switch
+            {
+                DynamicPlaylistType.Top50Tracks => "LngTop50Tracks",
+                DynamicPlaylistType.TracksWithoutListening => "LngTrackWithoutListening",
+                _ => null
+            };
+
+        NameTextBlock.Text = resourceKey is not null
+            ? GetLocalizedResource(resourceKey, fallback)
+            : _playlist.Name;
+    }
+
+    private void ChangeDescription()
+    {
+        if (!_playlist.IsSystemPlaylist)
+        {
+            DescriptionTextBlock.Text = _playlist.Description;
+            return;
+        }
+
+        string fallback = "Failed to retrieve data";
+
+        string? resourceKey = _playlist.Id == SystemPlaylistIds.Favorites
+            ? "LngFavoritesDescription"
+            : _playlist.DynamicType switch
+            {
+                DynamicPlaylistType.Top50Tracks => "LngDescriptionTop50Tracks",
+                DynamicPlaylistType.TracksWithoutListening => "LngDescriptionTracksWithoutListening",
+                _ => null
+            };
+
+        DescriptionTextBlock.Text = resourceKey is not null
+            ? GetLocalizedResource(resourceKey, fallback)
+            : fallback;
+    }
+    private static string GetLocalizedResource(string resourceKey, string fallback)
+    {
+        return Application.Current?.TryFindResource(resourceKey) as string ?? fallback;
+    }
     private void LoadDurationAsync()
     {
 

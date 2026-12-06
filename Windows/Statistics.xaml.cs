@@ -35,14 +35,12 @@ public partial class Statistics : Window
     private void SubscribeToStatisticsChanges()
     {
         DatabaseService.StatisticsChanged += OnStatisticsChanged;
-        System.Diagnostics.Debug.WriteLine("Statistics window: subscribed to StatisticsChanged");
     }
 
     private void UnsubscribeFromStatisticsChanges()
     {
         DatabaseService.StatisticsChanged -= OnStatisticsChanged;
         _debounceTimer?.Dispose();
-        System.Diagnostics.Debug.WriteLine("Statistics window: unsubscribed from StatisticsChanged");
     }
 
     private void OnStatisticsChanged()
@@ -87,7 +85,7 @@ public partial class Statistics : Window
                 PlaylistCountText.Text = playlistCount;
                 FolderCountText.Text = folderCount;
                 TrackCountText.Text = trackCount;
-                MostListenedTrackText.Text = LocalizationService.GetFormattedString("LngMostListenedTrackValue", mostListened);
+                MostListenedTrackText.Text = mostListened;
                 HighestBitrateText.Text = hiResKing;
                 LongestTrackText.Text = longestTrack;
                 ShortestTrackText.Text = shortestTrack;

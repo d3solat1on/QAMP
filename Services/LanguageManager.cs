@@ -12,7 +12,6 @@ namespace QAMP.Services
         {
             if (string.IsNullOrWhiteSpace(lang)) lang = "en";
 
-            Debug.WriteLine($"[Language] ApplyLanguage: '{lang}'");
 
             var app = Application.Current;
             var resources = app.Resources.MergedDictionaries;
@@ -20,11 +19,9 @@ namespace QAMP.Services
             Uri? newDictUri = ResolveLanguageUri(lang);
             if (newDictUri == null)
             {
-                Debug.WriteLine($"[Language] Cannot resolve URI for '{lang}'");
                 return;
             }
 
-            Debug.WriteLine($"[Language] Loading: {newDictUri}");
 
             ResourceDictionary newDict;
             try
@@ -50,7 +47,6 @@ namespace QAMP.Services
             newDict[CustomLanguageDictTag] = true;
             resources.Add(newDict);
 
-            Debug.WriteLine($"[Language] Applied '{lang}', removed {toRemove.Count} old dictionaries");
         }
 
         /// <summary>
@@ -87,12 +83,10 @@ namespace QAMP.Services
                 string fullPath = Path.Combine(folder, candidate);
                 if (File.Exists(fullPath))
                 {
-                    Debug.WriteLine($"[Language] Found custom file: {fullPath}");
                     return new Uri(fullPath, UriKind.Absolute);
                 }
             }
 
-            Debug.WriteLine($"[Language] No file found for '{lang}' in {folder}");
             return null;
         }
 

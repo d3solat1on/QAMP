@@ -72,13 +72,13 @@ public partial class PlayerService
             Bass.BASS_ChannelGetInfo(stream, _channelInfo);
             double nextDuration = Bass.BASS_ChannelBytes2Seconds(stream, Bass.BASS_ChannelGetLength(stream, BASSMode.BASS_POS_BYTE));
 
-            int targetDeviceId = SettingsManager.Instance.Config.OutputDeviceId;
+            int targetDeviceId = SettingsManager.Instance.Audio.OutputDeviceId;
             Bass.BASS_ChannelSetDevice(stream, targetDeviceId);
 
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Audio;
 
             Bass.BASS_ChannelSetAttribute(stream, BASSAttribute.BASS_ATTRIB_VOL, 0f);
-            ApplyEqualizerToStream(stream);
+            ApplyEqualizerToStream(stream, GetEqualizerGainsForTrack(nextTrack));
 
             if (!Bass.BASS_ChannelPlay(stream, false))
             {
@@ -148,6 +148,7 @@ public partial class PlayerService
 
         _currentStream = _crossfadeStream;
         _crossfadeStream = 0;
+        SetEqualizerGainsForTrack(_crossfadeTargetTrack);
         CurrentTrack = _crossfadeTargetTrack;
         _crossfadeTargetTrack = null;
         Duration = _crossfadeTargetDuration;

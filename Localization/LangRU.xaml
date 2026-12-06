@@ -1,6 +1,35 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:System="clr-namespace:System;assembly=mscorlib">
+        <System:String x:Key="LngShowTrackInfoInTray">Показать информацию о треке</System:String>
+        <System:String x:Key="LngShuffleInTray">Перемешать/восстановить очередь</System:String>
+        <System:String x:Key="LngPreviousTrackInTray">Предыдущий трек</System:String>
+        <System:String x:Key="LngNextTrackInTray">Следующий трек</System:String>
+        <System:String x:Key="LngToggePlayPause">Играть/Пауза</System:String>
+        <System:String x:Key="LngOpenQAMP">Открыть QAMP</System:String>
+        <System:String x:Key="LngTotalSamples">Количество сэмлов:</System:String>
+        <System:String x:Key="LngTotalDurationInSec">Длительность в секундах:</System:String>
+        <System:String x:Key="LngFileCreationDate">Дата создания файла:</System:String>
+        <System:String x:Key="LngFileLastModified">Дата последнего изменения файла:</System:String>
+        <System:String x:Key="LngTrackCountInAlbum">Количество треков в альбоме:</System:String>
+        <System:String x:Key="LngDiscNumber">Номер диска:</System:String>
+        <System:String x:Key="LngDiscCount">Количество дисков:</System:String>
+        <System:String x:Key="LngCopyright">Авторские права:</System:String>
+        <System:String x:Key="LngGrouping">Группировка:</System:String>
+        <System:String x:Key="LngConductor">Дирижёр:</System:String>
+        <System:String x:Key="LngUseCustomEQWhenGenreIsNull">Использовать пользовательский</System:String>
+        <System:String x:Key="LngDontUseCustomEQWhenGenreIsNull">Не использовать эквалайзер в таком случае</System:String>
+        <System:String x:Key="LngGenreIsNull">Если поле "Жанр" в треке не заполнено, то</System:String>
+        <System:String x:Key="LngAutoEQToolTip">Для того чтобы эта фукнция работала поле "Жанр" в треке было заполнено</System:String>
+        <System:String x:Key="LngUseAutoEQ">Использовать автоэквалайзер</System:String>
+        <System:String x:Key="LngAreYouSure">Вы уверены?</System:String>
+        <System:String x:Key="LngResetAllSettings">Сбросить настройки к стандартным значениям</System:String>
+        <System:String x:Key="LngReplaceIconTray">Заменить иконку приложения в трее</System:String>
+        <System:String x:Key="LngIcon">Иконка в трее</System:String>
+        <System:String x:Key="LngShowOnlyWhenHide">Показывать только когда приложение свернуто</System:String>
+        <System:String x:Key="LngShowAlways">Показывать всегда</System:String>
+        <System:String x:Key="LngDynamicPlaylistCannotBeRefreshed">Динамический плейлист не может быть обновлен</System:String>
+        <System:String x:Key="LngTrackNumberColumn">Номер трека в плейлисте</System:String>
         <System:String x:Key="LngSystemPlaylistCannotBeEdited">Системный плейлист не может быть отредактирован</System:String>
         <System:String x:Key="LngCreateDynamicPlaylist">Создать динамический плейлист?</System:String>
         <System:String x:Key="LngVisible">Видимая</System:String>
@@ -26,6 +55,9 @@
         <System:String x:Key="LngBGUpDown">Фон для верхней и нижней панели</System:String>
         <System:String x:Key="LngReplaceBGUpDown">Заменить фон для верхней и нижней панели</System:String>
         <System:String x:Key="LngDiscordRpc">DiscordRPC</System:String>
+        <System:String x:Key="LngSystemMediaControls">Системные медиакнопки</System:String>
+        <System:String x:Key="LngEnableSystemMediaControls">Включить системные медиакнопки</System:String>
+        <System:String x:Key="LngDisabledSystemMediaControls">Выключить системные медиакнопки</System:String>
         <System:String x:Key="LngWhatIsDiscordRpc">В статусе Discord будет отображаться данные о треке, такие как длительность, текущая позиция, артист и название трека</System:String>
         <System:String x:Key="LngTryLyricsfyTimeCode">В LRCLIB удалось найти только обычный текст песни — без временных меток. Хотите поискать синхронизированный текст на Lyricsify?</System:String>
         <System:String x:Key="LngTryLyricsfyNoLyrics">Похоже, LRCLIB не удалось найти текст для этого трека; хотите попробовать поискать через Lyricsify?</System:String>
@@ -219,8 +251,8 @@
         <System:String x:Key="LngUntitled">Без названия</System:String>
         <System:String x:Key="LngUnknownArtist">Неизвестен</System:String>
         <System:String x:Key="LngTracksWithoutListeningHeader">Треки без прослушивания</System:String>
-        <System:String x:Key="LngMostListenedArtistValue">{0}: {1}</System:String>
-        <System:String x:Key="LngMostListenedTrackValue">{0}: {1}</System:String>
+        <System:String x:Key="LngMostListenedArtistValue">Наиболее прослушиваемый артист: {0}</System:String>
+        <System:String x:Key="LngMostListenedTrackValue">Наиболее прослушиваемый трек: {0}</System:String>
         <!-- MainWindow -->
         <System:String x:Key="LngHelpGitHub"
                        xmlns:System="clr-namespace:System;assembly=mscorlib">Если у вас возникли вопросы или проблемы, пожалуйста, посетите наш репозиторий на GitHub для получения поддержки и информации о проекте.</System:String>

@@ -285,7 +285,157 @@ namespace QAMP.Models
                 }
             }
         }
+        private int _trackCount;
+        public int TrackCount
+        {
+            get => _trackCount;
+            set
+            {
+                if (_trackCount != value)
+                {
+                    _trackCount = value;
+                    OnPropertyChanged(nameof(TrackCount));
+                }
+            }
+        }
 
+        private int _discNumber;
+        public int DiscNumber
+        {
+            get => _discNumber;
+            set
+            {
+                if (_discNumber != value)
+                {
+                    _discNumber = value;
+                    OnPropertyChanged(nameof(DiscNumber));
+                }
+            }
+        }
+
+        private int _discCount;
+        public int DiscCount
+        {
+            get => _discCount;
+            set
+            {
+                if (_discCount != value)
+                {
+                    _discCount = value;
+                    OnPropertyChanged(nameof(DiscCount));
+                }
+            }
+        }
+
+        private string? _copyright;
+        public string? Copyright
+        {
+            get => _copyright;
+            set
+            {
+                if (_copyright != value)
+                {
+                    _copyright = value;
+                    OnPropertyChanged(nameof(Copyright));
+                }
+            }
+        }
+
+        private string? _grouping;
+        public string? Grouping
+        {
+            get => _grouping;
+            set
+            {
+                if (_grouping != value)
+                {
+                    _grouping = value;
+                    OnPropertyChanged(nameof(Grouping));
+                }
+            }
+        }
+
+        private string? _conductor;
+        public string? Conductor
+        {
+            get => _conductor;
+            set
+            {
+                if (_conductor != value)
+                {
+                    _conductor = value;
+                    OnPropertyChanged(nameof(Conductor));
+                }
+            }
+        }
+
+        private string? _isrc;
+        public string? ISRC
+        {
+            get => _isrc;
+            set
+            {
+                if (_isrc != value)
+                {
+                    _isrc = value;
+                    OnPropertyChanged(nameof(ISRC));
+                }
+            }
+        }
+        private string? _label;
+        public string? Label
+        {
+            get => _label;
+            set
+            {
+                if (_label != value)
+                {
+                    _label = value;
+                    OnPropertyChanged(nameof(Label));
+                }
+            }
+        }
+
+        private DateTime? _fileLastModified;
+        public DateTime? FileLastModified
+        {
+            get => _fileLastModified;
+            set
+            {
+                if (_fileLastModified != value)
+                {
+                    _fileLastModified = value;
+                    OnPropertyChanged(nameof(FileLastModified));
+                }
+            }
+        }
+        private DateTime? _fileCreatedDate;
+        public DateTime? FileCreatedDate
+        {
+            get => _fileCreatedDate;
+            set
+            {
+                if (_fileCreatedDate != value)
+                {
+                    _fileCreatedDate = value;
+                    OnPropertyChanged(nameof(FileCreatedDate));
+                }
+            }
+        }
+        private long _totalSamples;
+        public long TotalSamples
+        {
+            get => _totalSamples;
+            set
+            {
+                if (_totalSamples != value)
+                {
+                    _totalSamples = value;
+                    OnPropertyChanged(nameof(TotalSamples));
+                    OnPropertyChanged(nameof(TotalSamplesDisplay));
+                }
+            }
+        }
         private byte[]? _coverImage;
         public byte[]? CoverImage
         {
@@ -334,6 +484,54 @@ namespace QAMP.Models
                 if (!string.IsNullOrEmpty(Extension)) return Extension.Replace(".", "").ToUpper();
                 if (!string.IsNullOrEmpty(Path)) return System.IO.Path.GetExtension(Path).Replace(".", "").ToUpper();
                 return "N/A";
+            }
+        }
+        private int _numberTrackInPlaylist;
+        public int NumberTrackInPlaylist
+        {
+            get => _numberTrackInPlaylist;
+            set
+            {
+                if (_numberTrackInPlaylist != value)
+                {
+                    _numberTrackInPlaylist = value;
+                    OnPropertyChanged(nameof(NumberTrackInPlaylist));
+                }
+            }
+        }
+        public string TotalSamplesDisplay =>
+            TotalSamples > 0
+                ? $"{TotalSamples:N0} samples"
+                : "N/A";
+        public string TotalDurationDisplayInSeconds
+        {
+            get
+            {
+                if (TimeSpan.TryParseExact(Duration, [@"mm\:ss", @"m\:ss", @"hh\:mm\:ss"], null, out var parsed) ||
+                    TimeSpan.TryParse(Duration, out parsed))
+                {
+                    return parsed.TotalSeconds.ToString("0.##");
+                }
+
+                return "0";
+            }
+        }
+        public string TrackPositionDisplay
+        {
+            get
+            {
+                if (TrackCount > 0)
+                {
+                    return $"{TrackNumber} / {TrackCount}";
+                }
+                if (TrackNumber > 0)
+                {
+                    return TrackNumber.ToString();
+                }
+                else
+                {
+                    return "-";
+                }
             }
         }
         public event PropertyChangedEventHandler? PropertyChanged;

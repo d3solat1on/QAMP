@@ -16,18 +16,30 @@ namespace QAMP.Windows
         private void CheckDiscordRpc(object sender, RoutedEventArgs e)
         {
             if (isInitializing) return;
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.System;
             config.EnableDiscordRpc = EnabledDiscordRpc.IsChecked ?? false;
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveSystem();
             PlayerService.Instance.RefreshDiscordPresence();
+        }
+
+        private void SystemMediaControls_Changed(object sender, RoutedEventArgs e)
+        {
+            if (isInitializing) return;
+
+            bool isEnabled = EnableSystemMediaControlsRadioButton.IsChecked == true;
+            SettingsManager.Instance.System.EnableSystemMediaControls = isEnabled;
+            SettingsManager.Instance.SaveSystem();
+
+            if (Owner is MainWindow mainWindow)
+                mainWindow.SetMediaControlsEnabled(isEnabled);
         }
 
         private void CheckUseConsole(object sender, RoutedEventArgs e)
         {
             if (isInitializing) return;
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.System;
             config.UseConsole = EnabledConsole.IsChecked ?? false;
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveSystem();
         }
 
         private void CheckUseCustomBGUpDown(object sender, RoutedEventArgs e)
@@ -35,7 +47,7 @@ namespace QAMP.Windows
             if (isInitializing) return;
             if (sender is not RadioButton radio || radio.IsChecked != true) return;
 
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Graphics;
             config.UseCustomBackgroundUpDown = radio == UseCustomBGUpDownradio;
         }
 
@@ -44,7 +56,7 @@ namespace QAMP.Windows
             if (isInitializing) return;
             if (sender is not RadioButton radio || radio.IsChecked != true) return;
 
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Graphics;
             config.UseCustomBackground = radio == UseCustomBGradio;
         }
 
@@ -53,7 +65,7 @@ namespace QAMP.Windows
             if (isInitializing) return;
             if (sender is not RadioButton radio || radio.IsChecked != true) return;
 
-            SettingsManager.Instance.Config.EnableCoverCache = radio == UseCoverCache;
+            SettingsManager.Instance.System.EnableCoverCache = radio == UseCoverCache;
         }
 
         private void CloseAction_Checked(object sender, RoutedEventArgs e)
@@ -61,7 +73,7 @@ namespace QAMP.Windows
             if (isInitializing) return;
             if (sender is not RadioButton radio) return;
 
-            SettingsManager.Instance.Config.CloseToTray = radio.Name == "CloseToTrayRadio";
+            SettingsManager.Instance.System.CloseToTray = radio.Name == "CloseToTrayRadio";
         }
 
         private void CheckAutoLaunch(object? sender, RoutedEventArgs? e)
@@ -70,15 +82,78 @@ namespace QAMP.Windows
 
             ApplyAutoLaunchSetting(AutoLaunchEnabled.IsChecked == true);
         }
+        private void CheckVisibilityIcon(object sender, RoutedEventArgs e)
+        {
+            if (isInitializing) return;
+            var config = SettingsManager.Instance.System;
+            config.ShowIconInTrayAfterHideApp = ShowAlways.IsChecked ?? false;
+            IconHelper.UpdateStateIcon();
+            SettingsManager.Instance.SaveSystem();
+        }
+        private async void ReplaceIconTray_Click(object sender, RoutedEventArgs e)
+        {
+            if (!Directory.Exists(AppDataManager.IconsFolderPath))
+            {
+                Directory.CreateDirectory(AppDataManager.IconsFolderPath);
+            }
 
+            var openFileDialog = new OpenFileDialog
+            {
+                Filter = "Icon files (*.ico)|*.ico|All files (*.*)|*.*",
+                CheckFileExists = true
+            };
+
+            if (openFileDialog.ShowDialog() != true)
+                return;
+
+            string selectedFilePath = openFileDialog.FileName;
+            string fileName = Path.GetFileName(selectedFilePath);
+            string destFilePath = Path.Combine(AppDataManager.IconsFolderPath, fileName);
+            try
+            {
+                File.Copy(selectedFilePath, destFilePath, overwrite: true);
+
+                SettingsManager.Instance.System.CustomTrayIconPath = destFilePath;
+                SettingsManager.Instance.SaveIcons();
+                string message = (string)Application.Current.FindResource("LngSuccessfully");
+                await SettingsInfoToast.ShowAsync(message);
+                IconHelper.ApplyCustomTrayIcon(SettingsManager.Instance.System.CustomTrayIconPath);
+            }
+            catch (Exception ex)
+            {
+                string errorMessage = (string)Application.Current.FindResource("LngError");
+                NotificationWindow.Show($"{errorMessage} {ex.Message}", this);
+                System.Diagnostics.Debug.WriteLine($"Error in ReplaceIconTray_Click: {ex.Message}");
+                App.LogException(ex, "Error in ReplaceIconTray_Click:");
+            }
+        }
+        private void AppTrayColumnVisibility_Changed(object sender, RoutedEventArgs e)
+        {
+            var config = SettingsManager.Instance.System;
+            bool isVisible = sender is CheckBox checkBox && checkBox.IsChecked == true;
+            if (sender == ShowOpenQAMP)
+                config.ShowOpenQAMP = isVisible;
+            else if (sender == ShowTogglePlayPause)
+                config.ShowTogglePlayPause = isVisible;
+            else if (sender == ShowNext)
+                config.ShowNext = isVisible;
+            else if (sender == ShowPrev)
+                config.ShowPrev = isVisible;
+            else if (sender == ShowShuffle)
+                config.ShowShuffle = isVisible;
+            else if (sender == ShowShowTrackInfo)
+                config.ShowShowTrackInfo = isVisible;
+            IconHelper.ApplyTrayColumnVisibility();
+            SettingsManager.Instance.SaveSystem();
+        }
         private void ApplyAutoLaunchSetting(bool isEnabled)
         {
             if (!OperatingSystem.IsWindows())
                 return;
 
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.System;
             config.IsAutoLaunchEnabled = isEnabled;
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveSystem();
 
             string keyName = @"Software\Microsoft\Windows\CurrentVersion\Run";
             string appName = "QAMP";
@@ -100,7 +175,7 @@ namespace QAMP.Windows
                     NotificationWindow.Show(message, this);
                     SetAutoLaunchRadioState(false);
                     config.IsAutoLaunchEnabled = false;
-                    SettingsManager.Instance.Save();
+                    SettingsManager.Instance.SaveSystem();
                 }
             }
             else
@@ -117,7 +192,7 @@ namespace QAMP.Windows
                     NotificationWindow.Show(message, this);
                     SetAutoLaunchRadioState(true);
                     config.IsAutoLaunchEnabled = true;
-                    SettingsManager.Instance.Save();
+                    SettingsManager.Instance.SaveSystem();
                 }
             }
         }

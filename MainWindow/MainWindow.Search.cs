@@ -21,7 +21,7 @@ public partial class MainWindow
 
         if (e.Key == Key.Escape)
         {
-            ReturnToPrevPlaylist();
+            ReturnToPrevPlaylist(true);
             e.Handled = true;
         }
     }
@@ -81,28 +81,48 @@ public partial class MainWindow
                                      ?? "По запросу: \"{0}\" найдено \"{1}\" треков";
 
         string formattedDescription = string.Format(descriptionTemplate, searchQuery, results.Count);
-        var searchGeometry = Application.Current.TryFindResource("SearchOtherGeometry") as System.Windows.Media.Geometry;
-        var brush = Application.Current.TryFindResource("AccentBrush") as System.Windows.Media.Brush ?? System.Windows.Media.Brushes.Black;
         var searchPlaylist = new Playlist
         {
             Name = namePL,
             Description = formattedDescription,
+            Id = -9999,
             Tracks = [with(results)],
-            CoverImage = Services.GeometryToPng.GeometryToPngBytes(searchGeometry, width: 150, height: 150, brush)
         };
         ViewModels.MusicLibrary.Instance.CurrentPlaylist = searchPlaylist;
         TracksDataGrid.ItemsSource = searchPlaylist.Tracks;
     }
     private void ClearSearchButton_Click(object sender, RoutedEventArgs e)
     {
-        ReturnToPrevPlaylist();
+        ReturnToPrevPlaylist(true);
     }
-    private void ReturnToPrevPlaylist()
+    private void ReturnToPrevPlaylist(bool isNeedToClearSearchBox)
     {
-        SearchBox.Clear();
-        if (_previousPlaylist == null) return;
-        MusicLibrary.Instance.CurrentPlaylist = _previousPlaylist;
-        TracksDataGrid.ItemsSource = MusicLibrary.Instance.CurrentPlaylist.Tracks;
-        PlaylistRS.Visibility = Visibility.Visible;
+        if (isNeedToClearSearchBox == true)
+        {
+            SearchBox.Clear();
+            PlaylistRS.Visibility = Visibility.Visible;
+
+        }
+        var playlists = MusicLibrary.Instance.Playlists;
+        Playlist? previousPlaylist = _previousPlaylist == null
+            ? null
+            : playlists.FirstOrDefault(playlist => playlist.Id == _previousPlaylist.Id);
+        Playlist? targetPlaylist = previousPlaylist
+            ?? playlists.FirstOrDefault(static playlist => playlist.Id == 0)
+            ?? playlists.FirstOrDefault();
+
+        if (targetPlaylist != null)
+        {
+            _previousPlaylist = targetPlaylist;
+            SelectPlaylist(targetPlaylist);
+            MusicLibrary.Instance.CurrentPlaylist = targetPlaylist;
+            TracksDataGrid.ItemsSource = targetPlaylist.Tracks;
+        }
+        else
+        {
+            _previousPlaylist = null;
+            MusicLibrary.Instance.CurrentPlaylist = null;
+            TracksDataGrid.ItemsSource = null;
+        }
     }
 }

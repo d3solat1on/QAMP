@@ -53,21 +53,56 @@ namespace QAMP.Services
 
         public static Track? GetFullTrackInfo(string filePath)
         {
+            if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+                return null;
+
             try
             {
-                using var file = TagLib.File.Create(filePath);
-                string extension = Path.GetExtension(filePath);
+                string fullPath = Path.GetFullPath(filePath);
+                var fileInfo = new FileInfo(fullPath);
+
+                using var file = TagLib.File.Create(fullPath);
+                string extension = Path.GetExtension(fullPath);
                 string cleanExtension = extension.Length > 1 ? extension[1..].ToUpperInvariant() : "unknown";
 
-                var track = new Track
+                string performers = file.Tag.Performers is { Length: > 0 }
+                    ? string.Join(", ", file.Tag.Performers)
+                    : "Unknown artist";
+
+                string genres;
+                if (file.Tag.Genres is { Length: > 0 })
                 {
-                    Path = filePath,
+                    genres = string.Join(", ", file.Tag.Genres);
+                }
+                else
+                {
+                    genres = "Unknown genre";
+                }
+                double durationSeconds = file.Properties.Duration.TotalSeconds;
+                int sampleRate = file.Properties.AudioSampleRate;
+                long totalSamples;
+                if (durationSeconds > 0 && sampleRate > 0)
+                {
+                    totalSamples = (long)Math.Round(durationSeconds * sampleRate);
+                }
+                else
+                {
+                    totalSamples = 0;
+                }
+
+                Track track = new()
+                {
+                    Path = fullPath,
                     Extension = cleanExtension,
-                    Name = file.Tag.Title ?? Path.GetFileNameWithoutExtension(filePath),
-                    Executor = file.Tag.FirstPerformer ?? "Unknown artist",
-                    Album = file.Tag.Album ?? "Unknown album",
+                    Name = string.IsNullOrWhiteSpace(file.Tag.Title)
+                        ? Path.GetFileNameWithoutExtension(fullPath)
+                        : file.Tag.Title,
+                    Executor = performers,
+                    Album = string.IsNullOrWhiteSpace(file.Tag.Album)
+                        ? "Unknown album"
+                        : file.Tag.Album,
                     Year = (int)file.Tag.Year,
-                    Genre = file.Tag.FirstGenre ?? "Unknown genre",
+                    Genre = genres,
                     BPM = (int)file.Tag.BeatsPerMinute,
 
                     Bitrate = file.Properties.AudioBitrate,
@@ -78,18 +113,47 @@ namespace QAMP.Services
                     BitsPerSample = file.Properties.BitsPerSample,
 
                     Comment = file.Tag.Comment ?? "",
-                    Lyrics = file.Tag.Lyrics ?? "Lyrics are missing",
+                    Lyrics = string.IsNullOrWhiteSpace(file.Tag.Lyrics)
+                        ? "Lyrics are missing"
+                        : file.Tag.Lyrics,
                     TrackNumber = (int)file.Tag.Track,
-                    Composer = file.Tag.FirstComposer ?? "Unknown composer",
-                    AlbumArtist = file.Tag.FirstAlbumArtist ?? "",
+                    TrackCount = (int)file.Tag.TrackCount,
+                    DiscNumber = (int)file.Tag.Disc,
+                    DiscCount = (int)file.Tag.DiscCount,
+                    Composer = string.IsNullOrWhiteSpace(file.Tag.FirstComposer)
+                        ? "Unknown composer"
+                        : file.Tag.FirstComposer,
+                    AlbumArtist = file.Tag.FirstAlbumArtist ?? "N/A",
+                    Copyright = file.Tag.Copyright ?? "N/A",
+                    Grouping = file.Tag.Grouping ?? "N/A",
+                    Conductor = file.Tag.Conductor ?? "N/A",
+                    ISRC = file.Tag.ISRC ?? "N/A",
+                    FileCreatedDate = fileInfo.Exists ? fileInfo.CreationTime : null,
+                    FileLastModified = fileInfo.Exists ? fileInfo.LastWriteTime : null,
+                    TotalSamples = totalSamples,
                     AddedDate = DateTime.Now
                 };
 
-                if (file.Tag.Pictures.Length > 0)
+                if (file.Tag.Pictures is { Length: > 0 })
                 {
                     track.CoverImage = file.Tag.Pictures[0].Data.Data;
                 }
-
+#if DEBUG
+                if (file.GetTag(TagLib.TagTypes.Id3v2) is TagLib.Id3v2.Tag id3v2)
+                {
+                    foreach (var frame in id3v2.GetFrames())
+                    {
+                        System.Diagnostics.Debug.WriteLine($"ID3v2 Frame {frame.FrameId}: {frame}");
+                    }
+                }
+                if (file.GetTag(TagLib.TagTypes.Xiph) is TagLib.Ogg.XiphComment xiph)
+                {
+                    foreach (string field in xiph)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"Xiph {field}: {string.Join(", ", xiph.GetField(field))}");
+                    }
+                }
+#endif
                 return track;
             }
             catch (Exception ex)

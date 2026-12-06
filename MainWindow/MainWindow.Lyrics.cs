@@ -17,7 +17,7 @@ public partial class MainWindow
         _isLyricsMode = !_isLyricsMode;
         UpdateInterfaceMode();
     }
-    public void UpdateFromConsole()
+    public void UpdateFromOther()
     {
         _isLyricsMode = !_isLyricsMode;
         UpdateInterfaceMode();

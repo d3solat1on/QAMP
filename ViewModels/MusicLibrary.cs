@@ -10,7 +10,7 @@ namespace QAMP.ViewModels
     {
         private static MusicLibrary? _instance;
         public static MusicLibrary Instance => _instance ??= new MusicLibrary();
-        public const string FavoritesName = "Favorites";
+        public const string FavoritesName = SystemPlaylistIds.FavoritesName;
         private ObservableCollection<Playlist> _playlists = [];
         public ObservableCollection<Playlist> Playlists
         {
@@ -86,7 +86,7 @@ namespace QAMP.ViewModels
             IOrderedEnumerable<Playlist> ordered = Playlists
                 .OrderByDescending(playlist => playlist.IsPinned);
 
-            return SettingsManager.Instance.Config.CurrentPlaylistSort switch
+            return SettingsManager.Instance.System.CurrentPlaylistSort switch
             {
                 PlaylistSortOrder.NameAZ => ordered.ThenBy(playlist => playlist.Name),
                 PlaylistSortOrder.NameZA => ordered.ThenByDescending(playlist => playlist.Name),
@@ -257,12 +257,10 @@ namespace QAMP.ViewModels
         /// </summary>
         public void AddNewPlaylist(Playlist newPlaylist)
         {
-            System.Diagnostics.Debug.WriteLine($"Adding new playlist: {newPlaylist.Name} (ID={newPlaylist.Id})");
 
             Playlists.Add(newPlaylist);
             RefreshPlaylistSidebarItems();
 
-            System.Diagnostics.Debug.WriteLine($"Playlist '{newPlaylist.Name}' added. Total playlists: {Playlists.Count}");
         }
 
         /// <summary>
@@ -270,7 +268,6 @@ namespace QAMP.ViewModels
         /// </summary>
         public async Task RefreshPlaylistsAsync()
         {
-            System.Diagnostics.Debug.WriteLine("Async loading playlists from DB...");
 
             var list = await DatabaseService.GetPlaylistsAsync();
             var folders = DatabaseService.GetAllPlaylistFolders();
@@ -279,21 +276,21 @@ namespace QAMP.ViewModels
             {
                 PlaylistFolders.Add(folder);
             }
-            System.Diagnostics.Debug.WriteLine($"Loaded playlists from DB: {list.Count}");
-            foreach (var p in list)
-            {
-                System.Diagnostics.Debug.WriteLine($"  - {p.Name} (ID={p.Id})");
-            }
+            
 
-            var favoritesPlaylist = list.FirstOrDefault(p => p.Name == FavoritesName);
+            var favoritesPlaylist = list.FirstOrDefault(p => p.Id == SystemPlaylistIds.Favorites);
             if (favoritesPlaylist == null)
             {
                 System.Diagnostics.Debug.WriteLine($"Playlist '{FavoritesName}' not found, creating it...");
 
-                long newId = DatabaseService.CreatePlaylist(FavoritesName, "Your favorite tracks", null, isSystemPlaylist: true);
+                long newId = DatabaseService.CreatePlaylist(
+                    FavoritesName,
+                    "Your favorite tracks",
+                    isSystemPlaylist: true,
+                    systemPlaylistId: SystemPlaylistIds.Favorites);
                 favoritesPlaylist = new Playlist
                 {
-                    Id = (int)newId,
+                    Id = SystemPlaylistIds.Favorites,
                     Name = FavoritesName,
                     Description = "Your favorite tracks",
                     IsSystemPlaylist = true,
@@ -309,13 +306,11 @@ namespace QAMP.ViewModels
             }
 
             var previousPlaylistId = CurrentPlaylist?.Id;
-            System.Diagnostics.Debug.WriteLine($"Current playlist BEFORE clearing: ID={previousPlaylistId}");
 
             Playlists.Clear();
 
             foreach (var p in list)
             {
-                System.Diagnostics.Debug.WriteLine($"Adding playlist: '{p.Name}'");
                 Playlists.Add(p);
             }
             RefreshPlaylistSidebarItems();
@@ -325,12 +320,10 @@ namespace QAMP.ViewModels
                 var restoredPlaylist = Playlists.FirstOrDefault(p => p.Id == CurrentPlaylist.Id);
                 if (restoredPlaylist != null)
                 {
-                    System.Diagnostics.Debug.WriteLine($"Restoring playlist: '{restoredPlaylist.Name}' (ID={restoredPlaylist.Id})");
                     CurrentPlaylist = restoredPlaylist;
                 }
             }
 
-            System.Diagnostics.Debug.WriteLine($"END ASYNC PLAYLIST LOADING");
             OnPropertyChanged(nameof(Playlists));
         }
 
@@ -358,7 +351,7 @@ namespace QAMP.ViewModels
         /// <summary>
         /// Асинхронно загружает все плейлисты с треками постепенно
         /// </summary>
-        public async Task LoadAllPlaylistsTracksAsync(Action<int, int>? onProgress = null)
+        public async Task LoadAllPlaylistsTracksAsync()
         {
 
             int totalPlaylists = Playlists.Count;
@@ -367,7 +360,6 @@ namespace QAMP.ViewModels
                 var playlist = Playlists[i];
                 await LoadPlaylistTracksAsync(playlist);
 
-                onProgress?.Invoke(i + 1, totalPlaylists);
             }
 
         }

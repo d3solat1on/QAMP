@@ -6,6 +6,8 @@ using System.Runtime.InteropServices;
 using Un4seen.Bass;
 using H.NotifyIcon;
 using System.Diagnostics;
+using System.Windows.Input;
+using System.Windows.Controls.Primitives;
 
 namespace QAMP
 {
@@ -21,7 +23,7 @@ namespace QAMP
         private const string AppUserModelId = "QAMPCompany.QAMP.MusicPlayer";
         private const string StartMenuShortcutName = "QAMP";
 #endif
-
+        private const string DiscordAppId = "1572349753759375370";
         public static TaskbarIcon? TrayIcon { get; private set; }
 
         protected override void OnStartup(StartupEventArgs e)
@@ -58,12 +60,14 @@ namespace QAMP
             }
             _singleInstanceWaitHandle = new EventWaitHandle(false, EventResetMode.AutoReset, eventName);
             _ = Task.Run(ListenForNewInstances);
-
+            EventManager.RegisterClassHandler(
+                        typeof(UIElement),
+                        UIElement.PreviewKeyDownEvent,
+                        new KeyEventHandler(OnAnyElementPreviewKeyDown));
             base.OnStartup(e);
-
             AppDataManager.MigrateLegacyUserFiles();
-            InitializeTray();
             InitializeBass();
+            InitializeTray();
             InitializeInterface();
             InitializeUnhandledExceptions();
             InitializeDiscord();
@@ -111,15 +115,11 @@ namespace QAMP
                     ToolTipText = "QAMP_DEBUG",
 #else
                     ToolTipText = "QAMP",
-#endif             
-                    Visibility = Visibility.Visible,
-#if DEBUG
-                    IconSource = new System.Windows.Media.ImageSourceConverter()
-                        .ConvertFromString("pack://application:,,,/icon/QAMP_icon_debug.ico") as System.Windows.Media.ImageSource
-#else
-                    IconSource = new System.Windows.Media.ImageSourceConverter()
-                        .ConvertFromString("pack://application:,,,/icon/QAMP_icon.ico") as System.Windows.Media.ImageSource
 #endif
+                    IconSource = IconHelper.ResolveTrayIconSource(),
+                    Visibility = SettingsManager.Instance.System.ShowIconInTrayAfterHideApp
+                        ? Visibility.Visible
+                        : Visibility.Collapsed
                 };
 
                 TrayIcon.TrayMouseDoubleClick += (s, args) =>
@@ -181,7 +181,7 @@ namespace QAMP
                 BassNet.Registration(email, key);
                 Debug.WriteLine($"BASS registered with email: {email}, key: {key}");
 
-                var deviceId = SettingsManager.Instance.Config.OutputDeviceId;
+                int deviceId = SettingsManager.Instance.Audio.OutputDeviceId;
                 if (deviceId >= 0) Bass.BASS_SetDevice(deviceId);
                 Debug.WriteLine($"BASS output device set to ID: {deviceId}");
 
@@ -200,29 +200,24 @@ namespace QAMP
         {
             try
             {
-                LanguageManager.ApplyLanguage(SettingsManager.Instance.Config.Language);
-                ThemeManager.UpdateAccentColor(SettingsManager.Instance.Config.AccentColor);
-                ThemeManager.UpdateTextBrush(SettingsManager.Instance.Config.TextBrush);
+                LanguageManager.ApplyLanguage(SettingsManager.Instance.System.Language);
+                ThemeManager.UpdateAccentColor(SettingsManager.Instance.Graphics.AccentColor);
+                ThemeManager.UpdateTextBrush(SettingsManager.Instance.Graphics.TextBrush);
                 ThemeManager.LoadThemeFromConfig();
-                var config = SettingsManager.Instance.Config;
                 var fontService = FontService.Instance;
-                var selectedFont = fontService.FindFont(config.SelectedFontName);
+                var selectedFont = fontService.FindFont(SettingsManager.Instance.Graphics.SelectedFontName);
                 if (selectedFont is null)
                 {
                     selectedFont = fontService.DefaultFont;
-                    Debug.WriteLine($"Saved font '{config.SelectedFontName}' was not found. Using the default font.");
-                    config.SelectedFontName = selectedFont.DisplayName;
-                    SettingsManager.Instance.Save();
+                    SettingsManager.Instance.Graphics.SelectedFontName = selectedFont.DisplayName;
+                    SettingsManager.Instance.SaveGraphics();
                 }
                 Current.Resources["MainFont"] = selectedFont.Family;
-                var fontSize = config.FontSize;
+                var fontSize = SettingsManager.Instance.Graphics.FontSize;
                 Current.Resources["FontSize"] = fontSize;
-                var fontSizeDataGrid = config.FontSizeDataGrid;
+                var fontSizeDataGrid = SettingsManager.Instance.Graphics.FontSizeDataGrid;
                 Current.Resources["FontSizeDataGrid"] = fontSizeDataGrid;
-                Debug.WriteLine($"Font size from config: {config.FontSize}");
-                Debug.WriteLine($"Font size DataGrid from config: {config.FontSizeDataGrid}");
-                Debug.WriteLine($"Font size set to: {fontSize}");
-                var savedRound = SettingsManager.Instance.Config.CurrentRound;
+                var savedRound = SettingsManager.Instance.Graphics.CurrentRound;
                 Current.Resources["AppCornerRadius"] = new CornerRadius(savedRound);
             }
             catch (Exception ex)
@@ -288,20 +283,8 @@ namespace QAMP
         {
             try
             {
-                string configPath = Path.Combine(AppContext.BaseDirectory, "discord_settings.json");
-                string discordKey = "key-example-1234567890";
-                if (File.Exists(configPath))
-                {
-                    string json = File.ReadAllText(configPath);
-                    DiscordConfigDto? data = System.Text.Json.JsonSerializer.Deserialize<DiscordConfigDto>(json);
-                    if (data != null)
-                    {
-                        if (!string.IsNullOrEmpty(data.DiscordKey)) discordKey = data.DiscordKey;
-                    }
-                }
-                DiscordRpcService.Initialize(discordKey);
-                System.Diagnostics.Debug.WriteLine($"InitializeDiscord with key {discordKey}");
-
+                DiscordRpcService.Initialize(DiscordAppId);
+                System.Diagnostics.Debug.WriteLine($"InitializeDiscord with key {DiscordAppId}");
             }
             catch (Exception ex)
             {
@@ -309,7 +292,16 @@ namespace QAMP
                 App.LogException(ex, "Error InitializeDiscord");
             }
         }
+        private static void OnAnyElementPreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Tab)
+                return;
 
+            if (e.OriginalSource is TextBoxBase)
+                return;
+
+            e.Handled = true;
+        }
         private void OpenQAMP_Click(object sender, RoutedEventArgs e)
         {
             if (Current.MainWindow is MainWindow mainWindow)
@@ -331,6 +323,7 @@ namespace QAMP
                 mainWindow.WindowState = App.SavedState;
                 mainWindow.Show();
                 mainWindow.Activate();
+                IconHelper.UpdateStateIcon();
             }
         }
 
@@ -341,6 +334,12 @@ namespace QAMP
 
         private void Next_Click(object? sender, RoutedEventArgs e) => PlayerService.Instance.PlayNextTrack();
         private void Previous_Click(object? sender, RoutedEventArgs e) => PlayerService.Instance.PlayPreviousTrack();
+        private void Shuffle_Click(object? sender, RoutedEventArgs e)
+        {
+            PlayerService.Instance.IsShuffleEnabled = !PlayerService.Instance.IsShuffleEnabled;
+
+            (Current.MainWindow as MainWindow)?.RebuildPlaybackQueue();
+        }
         private void ShowTrackInfo_Click(object? sender, RoutedEventArgs e)
         {
             var player = PlayerService.Instance;
@@ -387,10 +386,6 @@ namespace QAMP
         {
             public string? BassEmail { get; set; }
             public string? BassKey { get; set; }
-        }
-        private class DiscordConfigDto
-        {
-            public string? DiscordKey { get; set; }
         }
     }
     public partial class App : Application

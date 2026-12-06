@@ -64,7 +64,7 @@ namespace QAMP
 
         private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Hotkeys;
             if (config?.Hotkeys == null) return;
 
             Key pressedKey = (e.Key == Key.System) ? e.SystemKey : e.Key;
@@ -90,7 +90,7 @@ namespace QAMP
         }
         private void Window_KeyDown(object sender, KeyEventArgs e)
         {
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Hotkeys;
             if (config?.Hotkeys == null) return;
             Key pressedKey = (e.Key == Key.System) ? e.SystemKey : e.Key;
 

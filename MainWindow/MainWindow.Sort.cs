@@ -66,22 +66,32 @@ namespace QAMP
             Library.CurrentPlaylist.SortType = sortType;
 
             DatabaseService.UpdatePlaylistSortType(Library.CurrentPlaylist.Id, sortType);
+            var sortedTracks = SortTracks([.. Library.CurrentPlaylist.Tracks], sortType);
 
             if (sortType == TrackSortType.CustomOrder)
             {
+                RefreshPlaylistNumbers(sortedTracks);
                 TracksDataGrid.ItemsSource = null;
                 TracksDataGrid.ItemsSource = Library.CurrentPlaylist.Tracks;
                 return;
             }
 
-            var sortedTracks = SortTracks([.. Library.CurrentPlaylist.Tracks], sortType);
 
             Library.CurrentPlaylist.Tracks.Clear();
-            foreach (var track in sortedTracks)
+            Library.CurrentPlaylist.Tracks.CollectionChanged -= CurrentPlaylistTracks_CollectionChanged;
+            try
             {
-                Library.CurrentPlaylist.Tracks.Add(track);
+                Library.CurrentPlaylist.Tracks.Clear();
+                foreach (var track in sortedTracks)
+                {
+                    Library.CurrentPlaylist.Tracks.Add(track);
+                }
             }
-
+            finally
+            {
+                Library.CurrentPlaylist.Tracks.CollectionChanged += CurrentPlaylistTracks_CollectionChanged;
+            }
+            RefreshPlaylistNumbers(sortedTracks);
             TracksDataGrid.ItemsSource = null;
             TracksDataGrid.ItemsSource = new System.Collections.ObjectModel.ObservableCollection<Track>(sortedTracks);
 

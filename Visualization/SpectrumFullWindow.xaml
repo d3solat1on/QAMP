@@ -86,7 +86,6 @@
         </StackPanel>
 
         <vis:SpectrumControl x:Name="FullSpectrumViewer"
-                             Background="Transparent"
                              Grid.Row="1"
                              HorizontalAlignment="Stretch"
                              VerticalAlignment="Stretch"

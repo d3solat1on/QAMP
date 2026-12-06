@@ -73,7 +73,14 @@ public partial class DatabaseService
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
         var command = connection.CreateCommand();
-        command.CommandText = "SELECT COUNT(*) FROM Playlists WHERE Name = $name AND Id != $id";
+        command.CommandText = @"
+            SELECT COUNT(*)
+            FROM Playlists
+            WHERE Name = $name
+                AND Id != $id
+                AND Id > 0
+                AND IsSystemPlaylist = 0
+                AND IsDynamicPlaylist = 0";
         command.Parameters.AddWithValue("$name", name);
         command.Parameters.AddWithValue("$id", excludeId);
 
@@ -86,7 +93,6 @@ public partial class DatabaseService
     /// </summary>
     public static Playlist? GetPlaylistById(int playlistId)
     {
-        System.Diagnostics.Debug.WriteLine($"Loading playlist by ID: {playlistId}");
 
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
@@ -118,7 +124,8 @@ public partial class DatabaseService
                     Name = reader.GetString(1),
                     Description = reader.IsDBNull(2) ? "" : reader.GetString(2),
                     CoverImage = reader.IsDBNull(3) ? null : (byte[])reader.GetValue(3),
-                    IsPinned = !reader.IsDBNull(4) && reader.GetInt32(4) != 0
+                    IsPinned = !reader.IsDBNull(4) && reader.GetInt32(4) != 0,
+                    IsSystemPlaylist = SystemPlaylistIds.IsSystemId(reader.GetInt32(0))
                 };
 
                 if (!reader.IsDBNull(5))
@@ -157,7 +164,7 @@ public partial class DatabaseService
 
                 if (hasIsSystemPlaylist && !reader.IsDBNull(8))
                 {
-                    playlist.IsSystemPlaylist = reader.GetInt32(8) != 0;
+                    playlist.IsSystemPlaylist |= reader.GetInt32(8) != 0;
                 }
 
                 int dynamicPlaylistIndex = 8 + (hasIsSystemPlaylist ? 1 : 0);
@@ -179,7 +186,6 @@ public partial class DatabaseService
                 }
 
                 var tracks = GetTracksForPlaylist(playlist.Id, playlist.SortType);
-                System.Diagnostics.Debug.WriteLine($"Loaded '{playlist.Name}' (ID={playlist.Id}): {tracks.Count} tracks");
 
 
                 foreach (var track in tracks)
@@ -190,7 +196,6 @@ public partial class DatabaseService
                 return playlist;
             }
 
-            System.Diagnostics.Debug.WriteLine($"Playlist with ID={playlistId} not found in DB");
 
             return null;
         }
@@ -245,12 +250,10 @@ public partial class DatabaseService
             updateCmd.Parameters.AddWithValue("$trackNum", track.TrackNumber > 0 ? track.TrackNumber : 0);
 
             int rowsAffected = updateCmd.ExecuteNonQuery();
-            System.Diagnostics.Debug.WriteLine($"Track updated, affected rows: {rowsAffected}");
 
         }
         else
         {
-            System.Diagnostics.Debug.WriteLine($"Track does not exist, creating new");
 
 
             var insertCmd = connection.CreateCommand();
@@ -270,7 +273,6 @@ public partial class DatabaseService
             insertCmd.Parameters.AddWithValue("$trackNum", track.TrackNumber > 0 ? track.TrackNumber : 0);
 
             int rowsAffected = insertCmd.ExecuteNonQuery();
-            System.Diagnostics.Debug.WriteLine($"Track inserted, affected rows: {rowsAffected}");
 
 
             var getIdCmd = connection.CreateCommand();
@@ -280,7 +282,6 @@ public partial class DatabaseService
             if (result != null)
             {
                 trackId = (long)result;
-                System.Diagnostics.Debug.WriteLine($"New track ID: {trackId}");
 
             }
             else
@@ -290,7 +291,6 @@ public partial class DatabaseService
 
         }
 
-        System.Diagnostics.Debug.WriteLine($"Final track ID in DB: {trackId}");
 
         var checkLinkCmd = connection.CreateCommand();
         checkLinkCmd.CommandText = "SELECT COUNT(*) FROM PlaylistTracks WHERE PlaylistId = $pId AND TrackId = $tId";
@@ -307,12 +307,7 @@ public partial class DatabaseService
             linkCmd.Parameters.AddWithValue("$date", track.AddedDate.ToString("o")); // ISO 8601 формат
             linkCmd.Parameters.AddWithValue("$order", GetNextPlaylistTrackOrder(connection, playlistId));
             int linkResult = linkCmd.ExecuteNonQuery();
-            System.Diagnostics.Debug.WriteLine($"New link added, result: {linkResult}");
 
-        }
-        else
-        {
-            System.Diagnostics.Debug.WriteLine($"Link already exists, skipping addition");
         }
 
         var countCmd = connection.CreateCommand();
@@ -384,7 +379,6 @@ public partial class DatabaseService
     {
         var tracks = new List<Track>();
         var effectiveSortType = sortType ?? TrackSortType.AddedDate;
-        System.Diagnostics.Debug.WriteLine($"GetTracksForPlaylist for ID={playlistId} ");
 
         using (var connection = new SqliteConnection(_connectionString))
         {
@@ -393,12 +387,11 @@ public partial class DatabaseService
             checkCmd.CommandText = "SELECT COUNT(*) FROM PlaylistTracks WHERE PlaylistId = $pId";
             checkCmd.Parameters.AddWithValue("$pId", playlistId);
             long? linksCount = (long?)checkCmd.ExecuteScalar();
-            System.Diagnostics.Debug.WriteLine($"Links in PlaylistTracks: {linksCount}");
 
 
             if (linksCount == 0)
             {
-                System.Diagnostics.Debug.WriteLine("No links for this playlist!");
+                System.Diagnostics.Debug.WriteLine($"No links for this playlist! {playlistId}");
                 return tracks;
             }
 
@@ -436,7 +429,6 @@ public partial class DatabaseService
 
                     tracks.Add(track);
                 }
-                System.Diagnostics.Debug.WriteLine($"Total tracks loaded: {tracks.Count}");
             }
             catch (SqliteException ex) when (ex.Message.Contains("no such column: t.TrackNumber"))
             {
@@ -476,7 +468,6 @@ public partial class DatabaseService
 
                     tracks.Add(track);
                 }
-                System.Diagnostics.Debug.WriteLine($"Total tracks loaded: {tracks.Count}");
             }
         }
         return ApplyTrackSort(tracks, effectiveSortType);
@@ -581,36 +572,59 @@ public partial class DatabaseService
         byte[]? coverImage = null,
         bool isSystemPlaylist = false,
         bool isDynamic = false,
-        DynamicPlaylistType dynamicType = DynamicPlaylistType.None)
+        DynamicPlaylistType dynamicType = DynamicPlaylistType.None,
+        int? systemPlaylistId = null)
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
 
-        var command = connection.CreateCommand();
-        command.CommandText = @"
-        INSERT INTO Playlists (Name, Description, CoverImage, CreatedDate, IsSystemPlaylist, IsDynamicPlaylist, DynamicPlaylistType)
-        VALUES ($name, $desc, $cover, $date, $isSystem, $isDynamic, $dynamicType);
-        SELECT last_insert_rowid();";
+        if (!isSystemPlaylist && !isDynamic)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = @"
+                INSERT INTO Playlists (Name, Description, CoverImage, CreatedDate, IsSystemPlaylist, IsDynamicPlaylist, DynamicPlaylistType)
+                VALUES ($name, $desc, $cover, $date, 0, $isDynamic, $dynamicType);
+                SELECT last_insert_rowid();";
+            AddPlaylistParameters(command, name, description, coverImage, isDynamic, dynamicType);
+            return (long?)command.ExecuteScalar() ?? 0;
+        }
 
-        command.Parameters.AddWithValue("$name", name ?? "");
-        command.Parameters.AddWithValue("$desc",
-            string.IsNullOrEmpty(description) ? DBNull.Value : description);
-        command.Parameters.AddWithValue("$cover",
-            coverImage ?? (object)DBNull.Value);
-        command.Parameters.AddWithValue("$date", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
-        command.Parameters.AddWithValue("$isSystem", isSystemPlaylist ? 1 : 0);
-        command.Parameters.AddWithValue("$isDynamic", isDynamic ? 1 : 0);
-        command.Parameters.AddWithValue("$dynamicType", (int)dynamicType);
-
+        using var transaction = connection.BeginTransaction();
+        int id = GetAvailableSystemPlaylistId(connection, transaction, systemPlaylistId);
+        using var systemCommand = connection.CreateCommand();
+        systemCommand.Transaction = transaction;
+        systemCommand.CommandText = @"
+            INSERT INTO Playlists (Id, Name, Description, CoverImage, CreatedDate, IsSystemPlaylist, IsDynamicPlaylist, DynamicPlaylistType)
+            VALUES ($id, $name, $desc, $cover, $date, 1, $isDynamic, $dynamicType)";
+        systemCommand.Parameters.AddWithValue("$id", id);
+        AddPlaylistParameters(systemCommand, name, description, coverImage, isDynamic, dynamicType);
         try
         {
-            return (long?)command.ExecuteScalar() ?? 0; //?
+            systemCommand.ExecuteNonQuery();
+            transaction.Commit();
+            return id;
         }
         catch (SqliteException ex)
         {
-            System.Diagnostics.Debug.WriteLine($"SQL Error: {ex.Message}");
+            System.Diagnostics.Debug.WriteLine($"SQL Error creating system playlist: {ex.Message}");
             throw;
         }
+    }
+
+    private static void AddPlaylistParameters(
+        SqliteCommand command,
+        string name,
+        string? description,
+        byte[]? coverImage,
+        bool isDynamic,
+        DynamicPlaylistType dynamicType)
+    {
+        command.Parameters.AddWithValue("$name", name ?? "");
+        command.Parameters.AddWithValue("$desc", string.IsNullOrEmpty(description) ? DBNull.Value : description);
+        command.Parameters.AddWithValue("$cover", coverImage ?? (object)DBNull.Value);
+        command.Parameters.AddWithValue("$date", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+        command.Parameters.AddWithValue("$isDynamic", isDynamic ? 1 : 0);
+        command.Parameters.AddWithValue("$dynamicType", (int)dynamicType);
     }
 
     public static void DeletePlaylist(int playlistId)
@@ -691,7 +705,6 @@ public partial class DatabaseService
             cmd.Parameters.AddWithValue("$sortType", (int)sortType);
             cmd.Parameters.AddWithValue("$id", playlistId);
             cmd.ExecuteNonQuery();
-            System.Diagnostics.Debug.WriteLine($"Playlist {playlistId}: sort type changed to {sortType}");
         }
         catch (Exception ex)
         {
@@ -733,20 +746,26 @@ public partial class DatabaseService
             connection.Open();
             using var transaction = connection.BeginTransaction();
 
+            int? preferredId = type switch
+            {
+                DynamicPlaylistType.Top50Tracks => SystemPlaylistIds.Top50Tracks,
+                DynamicPlaylistType.TracksWithoutListening => SystemPlaylistIds.TracksWithoutListening,
+                _ => null
+            };
+            playlistId = GetAvailableSystemPlaylistId(connection, transaction, preferredId);
+
             using var createCommand = connection.CreateCommand();
             createCommand.Transaction = transaction;
             createCommand.CommandText = @"
-                INSERT INTO Playlists (Name, Description, CreatedDate, IsSystemPlaylist, IsDynamicPlaylist, DynamicPlaylistType)
-                VALUES ($name, $description, $createdDate, 1, $isDynamic, $dynamicType);
-                SELECT last_insert_rowid();";
+                INSERT INTO Playlists (Id, Name, Description, CreatedDate, IsSystemPlaylist, IsDynamicPlaylist, DynamicPlaylistType)
+                VALUES ($id, $name, $description, $createdDate, 1, $isDynamic, $dynamicType)";
+            createCommand.Parameters.AddWithValue("$id", playlistId);
             createCommand.Parameters.AddWithValue("$name", name);
             createCommand.Parameters.AddWithValue("$description", description);
             createCommand.Parameters.AddWithValue("$createdDate", createdDateValue);
             createCommand.Parameters.AddWithValue("$isDynamic", isDynamic ? 1 : 0);
-            createCommand.Parameters.AddWithValue(
-                "$dynamicType",
-                (int)(isDynamic ? type : DynamicPlaylistType.None));
-            playlistId = Convert.ToInt32(createCommand.ExecuteScalar());
+            createCommand.Parameters.AddWithValue("$dynamicType", (int)type);
+            createCommand.ExecuteNonQuery();
 
             using var addTracksCommand = connection.CreateCommand();
             addTracksCommand.Transaction = transaction;
@@ -815,7 +834,8 @@ public partial class DatabaseService
                             Name = reader.GetString(1),
                             Description = reader.IsDBNull(2) ? "" : reader.GetString(2),
                             CoverImage = reader.IsDBNull(3) ? null : (byte[])reader.GetValue(3),
-                            IsPinned = !reader.IsDBNull(4) && reader.GetInt32(4) != 0
+                            IsPinned = !reader.IsDBNull(4) && reader.GetInt32(4) != 0,
+                            IsSystemPlaylist = SystemPlaylistIds.IsSystemId(reader.GetInt32(0))
                         };
 
                         if (!reader.IsDBNull(5))
@@ -854,7 +874,7 @@ public partial class DatabaseService
 
                         if (hasIsSystemPlaylist && !reader.IsDBNull(8))
                         {
-                            playlist.IsSystemPlaylist = reader.GetInt32(8) != 0;
+                            playlist.IsSystemPlaylist |= reader.GetInt32(8) != 0;
                         }
 
                         int dynamicPlaylistIndex = 8 + (hasIsSystemPlaylist ? 1 : 0);
@@ -883,7 +903,6 @@ public partial class DatabaseService
                     System.Diagnostics.Debug.WriteLine($"Error in GetPlaylistsAsync: {ex.Message}");
                 }
             }
-            System.Diagnostics.Debug.WriteLine($"Loaded playlists: {playlists.Count}");
             return playlists;
         });
     }

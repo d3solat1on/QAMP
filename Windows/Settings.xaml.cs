@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Media;
 using System.IO;
 using System.Text.Json;
@@ -15,7 +14,9 @@ namespace QAMP.Windows
     public partial class Settings : Window
     {
         private bool isInitializing = true;
-        private AppSettings? originalSettingsSnapshot;
+        private sealed record SettingsSnapshot(SystemSettings System, AudioSettings Audio, GraphicsSettings Graphics,
+            IconSettings Icons, HotkeysSettings Hotkeys);
+        private SettingsSnapshot? _originalSettingsSnapshot;
         public Settings()
         {
             InitializeComponent();
@@ -23,8 +24,23 @@ namespace QAMP.Windows
             SettingsSectionList.SelectedIndex = 0;
             InitializeCustomThemes();
             InitializeCustomLanguages();
+            CaptureSettingsSnapshot();
         }
-
+        private static T CloneSection<T>(T source) where T : new()
+        {
+            string json = JsonSerializer.Serialize(source);
+            return JsonSerializer.Deserialize<T>(json) ?? new T();
+        }
+        private void CaptureSettingsSnapshot()
+        {
+            var sm = SettingsManager.Instance;
+            _originalSettingsSnapshot = new SettingsSnapshot(
+                CloneSection(sm.System),
+                CloneSection(sm.Audio),
+                CloneSection(sm.Graphics),
+                CloneSection(sm.Icons),
+                CloneSection(sm.Hotkeys));
+        }
         private void SettingsSectionList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             int selectedIndex = SettingsSectionList.SelectedIndex;
@@ -37,26 +53,19 @@ namespace QAMP.Windows
 
         private void InitializeCustomThemes()
         {
-            var appSettings = SettingsManager.Instance.Config;
-            Debug.WriteLine("[QAMP Theme Debug] Initializing custom themes...");
+            var appSettings = SettingsManager.Instance.Graphics;
             DarkThemeRadio.Checked -= StandardThemeRadio_Checked;
             LightThemeRadio.Checked -= StandardThemeRadio_Checked;
             CustomThemesComboBox.SelectionChanged -= CustomThemesComboBox_SelectionChanged;
 
             try
             {
-                Debug.WriteLine($"[QAMP Theme Debug] Themes folder path: {AppDataManager.ThemesFolderPath}");
 
                 if (!Directory.Exists(AppDataManager.ThemesFolderPath))
                 {
-                    Debug.WriteLine("[QAMP Theme Debug] Themes folder not found. Creating directory...");
                     Directory.CreateDirectory(AppDataManager.ThemesFolderPath);
                 }
-                else
-                {
-                    Debug.WriteLine("[QAMP Theme Debug] Themes folder successfully found.");
-                }
-
+                
                 RefreshThemesList();
                 DarkThemeRadio.IsChecked = false;
                 LightThemeRadio.IsChecked = false;
@@ -65,7 +74,6 @@ namespace QAMP.Windows
                 if (appSettings.ColorScheme != null)
                 {
                     string currentTheme = appSettings.ColorScheme;
-                    Debug.WriteLine($"[QAMP Theme Debug] Current theme from settings.json: {currentTheme}");
 
                     if (currentTheme == "Dark")
                     {
@@ -86,7 +94,8 @@ namespace QAMP.Windows
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[QAMP Theme Debug] CRITICAL ERROR during initialization: {ex.Message}");
+                App.LogException(ex, "InitializeCustomThemes");
+                Debug.WriteLine($"InitializeCustomThemes: {ex}");
             }
             DarkThemeRadio.Checked += StandardThemeRadio_Checked;
             LightThemeRadio.Checked += StandardThemeRadio_Checked;
@@ -97,7 +106,7 @@ namespace QAMP.Windows
             FontRadioPanel.Children.Clear();
 
             var fontService = FontService.Instance;
-            var currentSelectedFont = fontService.FindFont(SettingsManager.Instance.Config.SelectedFontName)
+            var currentSelectedFont = fontService.FindFont(SettingsManager.Instance.Graphics.SelectedFontName)
                 ?? fontService.DefaultFont;
 
             foreach (var fontOption in fontService.AvailableFonts)
@@ -123,10 +132,10 @@ namespace QAMP.Windows
             {
                 if (radioButton.IsChecked == true && radioButton.Tag is FontService.FontOption selectedFont)
                 {
-                    var config = SettingsManager.Instance.Config;
+                    var config = SettingsManager.Instance.Graphics;
                     config.SelectedFontName = selectedFont.DisplayName;
                     FontService.ApplyFontToApplication(selectedFont.Family);
-                    SettingsManager.Instance.Save();
+                    SettingsManager.Instance.SaveGraphics();
                 }
             };
         }
@@ -225,7 +234,7 @@ namespace QAMP.Windows
         private void InitializeCustomLanguages()
         {
             RefreshLanguagesList();
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.System;
             if (string.IsNullOrEmpty(config.Language)) return;
 
             string languageFileName = $"{config.Language}.xaml";
@@ -273,9 +282,9 @@ namespace QAMP.Windows
 
             if (CustomLanguagesComboBox.SelectedItem is string selectedLanguageFile)
             {
-                var config = SettingsManager.Instance.Config;
+                var config = SettingsManager.Instance.System;
                 config.Language = Path.GetFileNameWithoutExtension(selectedLanguageFile);
-                SettingsManager.Instance.Save();
+                SettingsManager.Instance.SaveSystem();
 
                 try
                 {
@@ -314,17 +323,15 @@ namespace QAMP.Windows
                     File.Copy(selectedFilePath, destFilePath, overwrite: true);
                     RefreshLanguagesList();
 
-                    // ✅ Правильный комбобокс
                     if (CustomLanguagesComboBox.Items.Contains(fileName))
                     {
                         CustomLanguagesComboBox.SelectedItem = fileName;
                     }
 
-                    // ✅ Явно применяем язык (не полагаемся на SelectionChanged)
                     string newLang = Path.GetFileNameWithoutExtension(fileName);
-                    var config = SettingsManager.Instance.Config;
+                    var config = SettingsManager.Instance.System;
                     config.Language = newLang;
-                    SettingsManager.Instance.Save();
+                    SettingsManager.Instance.SaveSystem();
 
                     if (CustomLanguageRadio != null)
                         CustomLanguageRadio.IsChecked = true;
@@ -403,20 +410,19 @@ namespace QAMP.Windows
         {
             isInitializing = true;
 
-            var config = SettingsManager.Instance.Config;
-            originalSettingsSnapshot = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(config))
-                ?? throw new InvalidOperationException("Failed to snapshot application settings.");
-            VisualizerEnabled.IsChecked = config.IsVisualizerEnabled;
-            VisualizerDisabled.IsChecked = !config.IsVisualizerEnabled;
+            var configSystem = SettingsManager.Instance.System;
+            var configGrap = SettingsManager.Instance.Graphics;
+            VisualizerEnabled.IsChecked = configGrap.IsVisualizerEnabled;
+            VisualizerDisabled.IsChecked = !configGrap.IsVisualizerEnabled;
             SpectrumColumnsSlider.Value = Math.Clamp(
-                config.VisualizerBarCount,
+                configGrap.VisualizerBarCount,
                 Visualization.SpectrumControl.MinimumConfiguredBarCount,
                 Visualization.SpectrumControl.MaximumConfiguredBarCount);
             SpectrumColumnsValueText.Text = ((int)SpectrumColumnsSlider.Value).ToString();
-            SpectrumGradientStartColorTextBox.Text = config.SpectrumGradientStartColor;
-            SpectrumGradientEndColorTextBox.Text = config.SpectrumGradientEndColor;
+            SpectrumGradientStartColorTextBox.Text = configGrap.SpectrumGradientStartColor;
+            SpectrumGradientEndColorTextBox.Text = configGrap.SpectrumGradientEndColor;
 
-            switch (config.ColorScheme)
+            switch (configGrap.ColorScheme)
             {
                 case "Dark":
                     DarkThemeRadio.IsChecked = true;
@@ -429,33 +435,33 @@ namespace QAMP.Windows
                     break;
             }
 
-            AccentColorTextBox.Text = config.AccentColor;
+            AccentColorTextBox.Text = configGrap.AccentColor;
             UpdateColorPreview();
-            TextBrushTextBox.Text = config.TextBrush;
+            TextBrushTextBox.Text = configGrap.TextBrush;
             UpdateColorPreviewTextBrush();
 
-            CurrentRoundTextBox.Text = config.CurrentRound.ToString();
+            CurrentRoundTextBox.Text = configGrap.CurrentRound.ToString();
 
-            CloseToTrayRadio.IsChecked = config.CloseToTray;
-            CloseAppRadio.IsChecked = !config.CloseToTray;
+            CloseToTrayRadio.IsChecked = configSystem.CloseToTray;
+            CloseAppRadio.IsChecked = !configSystem.CloseToTray;
 
-            AdaptiveGradientsRadio.IsChecked = config.UseAdaptiveGradients;
-            StaticGradientsRadio.IsChecked = !config.UseAdaptiveGradients;
+            AdaptiveGradientsRadio.IsChecked = configGrap.UseAdaptiveGradients;
+            StaticGradientsRadio.IsChecked = !configGrap.UseAdaptiveGradients;
 
-            AutoLaunchEnabled.IsChecked = config.IsAutoLaunchEnabled;
-            AutoLaunchDisabled.IsChecked = !config.IsAutoLaunchEnabled;
+            AutoLaunchEnabled.IsChecked = configSystem.IsAutoLaunchEnabled;
+            AutoLaunchDisabled.IsChecked = !configSystem.IsAutoLaunchEnabled;
 
-            UseCustomBGradio.IsChecked = config.UseCustomBackground;
-            NotUseCustomBGradio.IsChecked = !config.UseCustomBackground;
-            UseCustomBGUpDownradio.IsChecked = config.UseCustomBackgroundUpDown;
-            NotUseCustomBGUpDownradio.IsChecked = !config.UseCustomBackgroundUpDown;
+            UseCustomBGradio.IsChecked = configGrap.UseCustomBackground;
+            NotUseCustomBGradio.IsChecked = !configGrap.UseCustomBackground;
+            UseCustomBGUpDownradio.IsChecked = configGrap.UseCustomBackgroundUpDown;
+            NotUseCustomBGUpDownradio.IsChecked = !configGrap.UseCustomBackgroundUpDown;
 
-            UseCoverCache.IsChecked = config.EnableCoverCache;
-            NotUseCoverCache.IsChecked = !config.EnableCoverCache;
+            UseCoverCache.IsChecked = configSystem.EnableCoverCache;
+            NotUseCoverCache.IsChecked = !configSystem.EnableCoverCache;
 
             InitializeCustomLanguages();
 
-            if (config.IsCompactMode)
+            if (configGrap.IsCompactMode)
                 CompactModeRadio.IsChecked = true;
             else
                 DefaultModeRadio.IsChecked = true;
@@ -464,23 +470,27 @@ namespace QAMP.Windows
 
             //    ??
 
-            GradientEnabled.IsChecked = config.UseSpectrumGradient;
-            GradientDisabled.IsChecked = !config.UseSpectrumGradient;
-            SpectrumBarsRadio.IsChecked = config.SpectrumType == Visualization.SpectrumDisplayType.Bars;
-            SpectrumLineRadio.IsChecked = config.SpectrumType == Visualization.SpectrumDisplayType.Line;
-            SpectrumCenteredBarsRadio.IsChecked = config.SpectrumType == Visualization.SpectrumDisplayType.CenteredBars;
-            EnabledConsole.IsChecked = config.UseConsole;
-            DisabledConsole.IsChecked = !config.UseConsole;
-            EnabledDiscordRpc.IsChecked = config.EnableDiscordRpc;
-            DisabledDiscordRpc.IsChecked = !config.EnableDiscordRpc;
-            ControlPanelTopRadio.IsChecked = config.IsControlPanelOnTop;
-            ControlPanelBottomRadio.IsChecked = !config.IsControlPanelOnTop;
-            NowPlayingLeftRadio.IsChecked = config.IsNowPlayingOnLeft;
-            NowPlayingRightRadio.IsChecked = !config.IsNowPlayingOnLeft;
-            NowPlayingPanelVisible.IsChecked = config.IsNowPlayingIsVisible;
-            NowPlayingPanelHidden.IsChecked = !config.IsNowPlayingIsVisible;
-            InitializeTrackColumnVisibilityControls(config);
-
+            GradientEnabled.IsChecked = configGrap.UseSpectrumGradient;
+            GradientDisabled.IsChecked = !configGrap.UseSpectrumGradient;
+            SpectrumBarsRadio.IsChecked = configGrap.SpectrumType == Visualization.SpectrumDisplayType.Bars;
+            SpectrumLineRadio.IsChecked = configGrap.SpectrumType == Visualization.SpectrumDisplayType.Line;
+            SpectrumCenteredBarsRadio.IsChecked = configGrap.SpectrumType == Visualization.SpectrumDisplayType.CenteredBars;
+            EnabledConsole.IsChecked = configSystem.UseConsole;
+            DisabledConsole.IsChecked = !configSystem.UseConsole;
+            EnabledDiscordRpc.IsChecked = configSystem.EnableDiscordRpc;
+            DisabledDiscordRpc.IsChecked = !configSystem.EnableDiscordRpc;
+            EnableSystemMediaControlsRadioButton.IsChecked = configSystem.EnableSystemMediaControls;
+            DisabledSystemMediaControlsRadioButton.IsChecked = !configSystem.EnableSystemMediaControls;
+            ControlPanelTopRadio.IsChecked = configGrap.IsControlPanelOnTop;
+            ControlPanelBottomRadio.IsChecked = !configGrap.IsControlPanelOnTop;
+            NowPlayingLeftRadio.IsChecked = configGrap.IsNowPlayingOnLeft;
+            NowPlayingRightRadio.IsChecked = !configGrap.IsNowPlayingOnLeft;
+            NowPlayingPanelVisible.IsChecked = configGrap.IsNowPlayingIsVisible;
+            NowPlayingPanelHidden.IsChecked = !configGrap.IsNowPlayingIsVisible;
+            ShowAlways.IsChecked = configSystem.ShowIconInTrayAfterHideApp;
+            ShowOnlyWhenHide.IsChecked = !configSystem.ShowIconInTrayAfterHideApp;
+            InitializeTrackColumnVisibilityControls();
+            InitTrayColumnVisibilityControls();
             InitFontSettingsUI();
 
 
@@ -490,10 +500,10 @@ namespace QAMP.Windows
         {
             if (isInitializing)
                 return;
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Graphics;
             config.IsNowPlayingIsVisible = NowPlayingPanelVisible.IsChecked == true;
             config.IsNowPlayingIsVisible = NowPlayingPanelHidden.IsChecked == false;
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveGraphics();
             (Owner as MainWindow)?.ApplyPanelLayout();
         }
         private void PanelLayout_Changed(object sender, RoutedEventArgs e)
@@ -501,10 +511,10 @@ namespace QAMP.Windows
             if (isInitializing)
                 return;
 
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Graphics;
             config.IsControlPanelOnTop = ControlPanelTopRadio.IsChecked == true;
             config.IsNowPlayingOnLeft = NowPlayingLeftRadio.IsChecked == true;
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveGraphics();
             (Owner as MainWindow)?.ApplyPanelLayout();
         }
 
@@ -513,10 +523,14 @@ namespace QAMP.Windows
             if (isInitializing)
                 return;
 
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Graphics;
             bool isVisible = sender is CheckBox checkBox && checkBox.IsChecked == true;
             if (sender == ShowTrackCoverColumnCheckBox)
                 config.ShowTrackCoverColumn = isVisible;
+            else if (sender == ShowTrackNubmerColumnCheckBox)
+            {
+                config.ShowTrackNubmerColumn = isVisible;
+            }
             else if (sender == ShowTrackTitleColumnCheckBox)
                 config.ShowTrackTitleColumn = isVisible;
             else if (sender == ShowTrackArtistColumnCheckBox)
@@ -532,22 +546,35 @@ namespace QAMP.Windows
             else if (sender == ShowTrackDateColumnCheckBox)
                 config.ShowTrackDateColumn = isVisible;
 
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveGraphics();
             (Owner as MainWindow)?.ApplyTrackColumnVisibility();
         }
-
-        private void InitializeTrackColumnVisibilityControls(AppSettings config)
+        private void InitTrayColumnVisibilityControls()
+        {
+            bool wasInitializing = isInitializing;
+            var config = SettingsManager.Instance.System;
+            ShowOpenQAMP.IsChecked = config.ShowOpenQAMP ?? true;
+            ShowTogglePlayPause.IsChecked = config.ShowTogglePlayPause ?? true;
+            ShowNext.IsChecked = config.ShowNext ?? true;
+            ShowPrev.IsChecked = config.ShowPrev ?? true;
+            ShowShuffle.IsChecked = config.ShowShuffle ?? true;
+            ShowShowTrackInfo.IsChecked = config.ShowShowTrackInfo ?? true;
+            isInitializing = true;
+            isInitializing = wasInitializing;
+        }
+        private void InitializeTrackColumnVisibilityControls()
         {
             bool wasInitializing = isInitializing;
             isInitializing = true;
-            ShowTrackCoverColumnCheckBox.IsChecked = config.ShowTrackCoverColumn ?? !config.IsCompactMode;
-            ShowTrackTitleColumnCheckBox.IsChecked = config.ShowTrackTitleColumn ?? true;
-            ShowTrackArtistColumnCheckBox.IsChecked = config.ShowTrackArtistColumn ?? true;
-            ShowTrackAlbumColumnCheckBox.IsChecked = config.ShowTrackAlbumColumn ?? true;
-            ShowTrackDurationColumnCheckBox.IsChecked = config.ShowTrackDurationColumn ?? true;
-            ShowTrackBitrateColumnCheckBox.IsChecked = config.ShowTrackBitrateColumn ?? !config.IsCompactMode;
-            ShowTrackGenreColumnCheckBox.IsChecked = config.ShowTrackGenreColumn ?? !config.IsCompactMode;
-            ShowTrackDateColumnCheckBox.IsChecked = config.ShowTrackDateColumn ?? !config.IsCompactMode;
+            ShowTrackCoverColumnCheckBox.IsChecked = SettingsManager.Instance.Graphics.ShowTrackCoverColumn ?? !SettingsManager.Instance.Graphics.IsCompactMode;
+            ShowTrackNubmerColumnCheckBox.IsChecked = SettingsManager.Instance.Graphics.ShowTrackNubmerColumn ?? true;
+            ShowTrackTitleColumnCheckBox.IsChecked = SettingsManager.Instance.Graphics.ShowTrackTitleColumn ?? true;
+            ShowTrackArtistColumnCheckBox.IsChecked = SettingsManager.Instance.Graphics.ShowTrackArtistColumn ?? true;
+            ShowTrackAlbumColumnCheckBox.IsChecked = SettingsManager.Instance.Graphics.ShowTrackAlbumColumn ?? true;
+            ShowTrackDurationColumnCheckBox.IsChecked = SettingsManager.Instance.Graphics.ShowTrackDurationColumn ?? true;
+            ShowTrackBitrateColumnCheckBox.IsChecked = SettingsManager.Instance.Graphics.ShowTrackBitrateColumn ?? !SettingsManager.Instance.Graphics.IsCompactMode;
+            ShowTrackGenreColumnCheckBox.IsChecked = SettingsManager.Instance.Graphics.ShowTrackGenreColumn ?? !SettingsManager.Instance.Graphics.IsCompactMode;
+            ShowTrackDateColumnCheckBox.IsChecked = SettingsManager.Instance.Graphics.ShowTrackDateColumn ?? !SettingsManager.Instance.Graphics.IsCompactMode;
             isInitializing = wasInitializing;
         }
 
@@ -581,11 +608,11 @@ namespace QAMP.Windows
                 return;
             }
 
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.System;
             if (config.Language == lang) return;
 
             config.Language = lang;
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveSystem();
 
             try
             {
@@ -603,20 +630,20 @@ namespace QAMP.Windows
             if (sender is RadioButton radio && radio.IsChecked == true)
             {
                 bool isCompact = radio == CompactModeRadio;
-                var config = SettingsManager.Instance.Config;
+                var config = SettingsManager.Instance.Graphics;
 
                 if (config.IsCompactMode != isCompact)
                 {
                     config.IsCompactMode = isCompact;
                     Debug.WriteLine($"Mode changed: Compact = {isCompact}");
-                    InitializeTrackColumnVisibilityControls(config);
+                    InitializeTrackColumnVisibilityControls();
                     (Owner as MainWindow)?.ApplyTrackColumnVisibility();
                 }
             }
         }
         private void AccentColorTextBox_TextChanged(object sender, TextChangedEventArgs e)
         {
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Graphics;
             config.AccentColor = AccentColorTextBox.Text;
             ThemeManager.UpdateAccentColor(config.AccentColor);
             if (Application.Current.MainWindow is MainWindow mainWin)
@@ -628,7 +655,7 @@ namespace QAMP.Windows
         }
         private void TextBrushTextBox_TextChanged(object sender, TextChangedEventArgs e)
         {
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Graphics;
             config.TextBrush = TextBrushTextBox.Text;
             ThemeManager.UpdateTextBrush(config.TextBrush);
             UpdateColorPreviewTextBrush();
@@ -668,14 +695,14 @@ namespace QAMP.Windows
 
         private void SaveButton_Click(object sender, RoutedEventArgs e)
         {
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveAll();
 
 
             if (Application.Current.MainWindow is MainWindow mainWindow)
             {
                 mainWindow.RefreshAdaptiveGradients();
 
-                if (!SettingsManager.Instance.Config.IsVisualizerEnabled)
+                if (!SettingsManager.Instance.Graphics.IsVisualizerEnabled)
                 {
                     mainWindow.SpectrumViewer?.ClearSpectrum();
                 }
@@ -687,45 +714,55 @@ namespace QAMP.Windows
 
         private void CancelButton_Click(object sender, RoutedEventArgs e)
         {
-            if (originalSettingsSnapshot is null)
+            if (_originalSettingsSnapshot is null)
             {
                 DialogResult = false;
                 Close();
                 return;
             }
 
-            bool autoLaunchChanged = SettingsManager.Instance.Config.IsAutoLaunchEnabled !=
-                                     originalSettingsSnapshot.IsAutoLaunchEnabled;
-            SettingsManager.Instance.Config = originalSettingsSnapshot;
-            var config = originalSettingsSnapshot;
+            var snapshot = _originalSettingsSnapshot;
+            var sm = SettingsManager.Instance;
 
-            ApplyTheme(config.ColorScheme);
-            ThemeManager.UpdateAccentColor(config.AccentColor);
-            ThemeManager.UpdateTextBrush(config.TextBrush);
-            Application.Current.Resources["AppCornerRadius"] = new CornerRadius(config.CurrentRound);
+            bool autoLaunchChanged = sm.System.IsAutoLaunchEnabled != snapshot.System.IsAutoLaunchEnabled;
 
-            var font = FontService.Instance.FindFont(config.SelectedFontName) ?? FontService.Instance.DefaultFont;
+            sm.System = snapshot.System;
+            sm.Audio = snapshot.Audio;
+            sm.Graphics = snapshot.Graphics;
+            sm.Icons = snapshot.Icons;
+            sm.Hotkeys = snapshot.Hotkeys;
+
+            var graphics = sm.Graphics;
+            var system = sm.System;
+
+            ApplyTheme(graphics.ColorScheme);
+            ThemeManager.UpdateAccentColor(graphics.AccentColor);
+            ThemeManager.UpdateTextBrush(graphics.TextBrush);
+            Application.Current.Resources["AppCornerRadius"] = new CornerRadius(graphics.CurrentRound);
+
+            var font = FontService.Instance.FindFont(graphics.SelectedFontName) ?? FontService.Instance.DefaultFont;
             FontService.ApplyFontToApplication(font.Family);
 
-            LanguageManager.ApplyLanguage(config.Language);
+            LanguageManager.ApplyLanguage(system.Language);
 
-            SetAutoLaunchRadioState(config.IsAutoLaunchEnabled);
+            SetAutoLaunchRadioState(system.IsAutoLaunchEnabled);
 
             if (autoLaunchChanged)
-                ApplyAutoLaunchSetting(config.IsAutoLaunchEnabled);
+                ApplyAutoLaunchSetting(system.IsAutoLaunchEnabled);
 
-            SettingsManager.Instance.Save();
+            sm.SaveAll();
             PlayerService.Instance.RefreshSpectrumControls();
             PlayerService.Instance.RefreshDiscordPresence();
-
+            IconHelper.ApplyTrayColumnVisibility();
             if (Application.Current.MainWindow is MainWindow mainWindow)
             {
+                mainWindow.SetMediaControlsEnabled(system.EnableSystemMediaControls);
                 mainWindow.UpdateIcons();
                 mainWindow.RefreshAdaptiveGradients();
                 mainWindow.ApplyPanelLayout();
-                mainWindow.ApplyPanelLayout();
                 mainWindow.ApplyTrackColumnVisibility();
-                if (!config.IsVisualizerEnabled)
+
+                if (!graphics.IsVisualizerEnabled)
                     mainWindow.SpectrumViewer?.ClearSpectrum();
             }
 
@@ -771,12 +808,12 @@ namespace QAMP.Windows
                 {
                     File.Copy(selectedFilePath, destFilePath, overwrite: true);
 
-                    var config = SettingsManager.Instance.Config;
+                    var config = SettingsManager.Instance.Graphics;
                     config.CustomBackgroundPath = destFilePath;
 
                     string message = (string)Application.Current.FindResource("LngSuccessfullyBG");
                     await SettingsInfoToast.ShowAsync(message);
-                    SettingsManager.Instance.Save();
+                    SettingsManager.Instance.SaveGraphics();
                     config.UseCustomBackground = true;
                 }
                 catch (Exception ex)
@@ -806,12 +843,12 @@ namespace QAMP.Windows
                 {
                     File.Copy(selectedFilePath, destFilePath, overwrite: true);
 
-                    var config = SettingsManager.Instance.Config;
+                    var config = SettingsManager.Instance.Graphics;
                     config.CustomBackgroundUpDownPath = destFilePath;
 
                     string message = (string)Application.Current.FindResource("LngSuccessfullyBG");
                     await SettingsInfoToast.ShowAsync(message);
-                    SettingsManager.Instance.Save();
+                    SettingsManager.Instance.SaveGraphics();
                     config.UseCustomBackground = true;
                 }
                 catch (Exception ex)
@@ -827,7 +864,7 @@ namespace QAMP.Windows
         {
             if (isInitializing || CurrentRoundTextBox == null) return;
 
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Graphics;
             string currentRoundText = CurrentRoundTextBox.Text;
 
             if (string.IsNullOrWhiteSpace(currentRoundText)) return;
@@ -837,7 +874,7 @@ namespace QAMP.Windows
                 if (parsedRound >= 0 && parsedRound <= 10)
                 {
                     config.CurrentRound = parsedRound;
-                    SettingsManager.Instance.Save();
+                    SettingsManager.Instance.SaveGraphics();
                     Application.Current.Resources["AppCornerRadius"] = new CornerRadius(parsedRound);
                 }
                 else
@@ -857,6 +894,62 @@ namespace QAMP.Windows
                                   ?? "Введите целое число от 0 до 10";
             NotificationWindow.Show(errorMessage, this);
         }
+        private void ResetAllSettings_Click(object sender, RoutedEventArgs e)
+        {
+            string message = (string)Application.Current.FindResource("LngAreYouSure") ?? "Are you sure?";
+            var confirmation = NotificationWindow.Show(message, this, NotificationWindow.NotificationMode.Confirm);
+            if (confirmation == false || confirmation == null)
+            {
+                return;
+            }
+            if (confirmation == true)
+            {
+                ResetAllSettingsToDefault();
+            }
+        }
+        private void ResetAllSettingsToDefault()
+        {
+            SettingsManager.Instance.System = new SystemSettings();
+            SettingsManager.Instance.Audio = new AudioSettings();
+            SettingsManager.Instance.Graphics = new GraphicsSettings();
+            SettingsManager.Instance.Icons = new IconSettings();
+            SettingsManager.Instance.Hotkeys = new HotkeysSettings();
 
+            ApplyTheme(SettingsManager.Instance.Graphics.ColorScheme);
+            ThemeManager.UpdateAccentColor(SettingsManager.Instance.Graphics.AccentColor);
+            ThemeManager.UpdateTextBrush(SettingsManager.Instance.Graphics.TextBrush);
+            Application.Current.Resources["AppCornerRadius"] = new CornerRadius(SettingsManager.Instance.Graphics.CurrentRound);
+
+            var font = FontService.Instance.FindFont(SettingsManager.Instance.Graphics.SelectedFontName) ?? FontService.Instance.DefaultFont;
+            FontService.ApplyFontToApplication(font.Family);
+
+            LanguageManager.ApplyLanguage(SettingsManager.Instance.System.Language);
+
+            SetAutoLaunchRadioState(SettingsManager.Instance.System.IsAutoLaunchEnabled);
+
+            ApplyAutoLaunchSetting(SettingsManager.Instance.System.IsAutoLaunchEnabled);
+
+            PlayerService.Instance.RefreshSpectrumControls();
+            PlayerService.Instance.RefreshDiscordPresence();
+
+            if (Application.Current.MainWindow is MainWindow mainWindow)
+            {
+                EnableSystemMediaControlsRadioButton.IsChecked = SettingsManager.Instance.System.EnableSystemMediaControls;
+                mainWindow.SetMediaControlsEnabled(SettingsManager.Instance.System.EnableSystemMediaControls);
+                mainWindow.UpdateIcons();
+                mainWindow.RefreshAdaptiveGradients();
+                mainWindow.ApplyPanelLayout();
+                mainWindow.ApplyTrackColumnVisibility();
+
+                if (!SettingsManager.Instance.Graphics.IsVisualizerEnabled)
+                    mainWindow.SpectrumViewer?.ClearSpectrum();
+            }
+
+            SettingsManager.Instance.SaveSystem();
+            SettingsManager.Instance.SaveAudio();
+            SettingsManager.Instance.SaveGraphics();
+            SettingsManager.Instance.SaveIcons();
+            SettingsManager.Instance.SaveHotkeys();
+        }
     }
 }

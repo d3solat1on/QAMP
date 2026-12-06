@@ -64,7 +64,7 @@ public partial class MainWindow
                 _playService.PlayPreviousTrack();
                 break;
             case HotkeyAction.ViewLyrics:
-                ViewLyricsButton_Click(null, null);
+                UpdateFromOther();
                 break;
             case HotkeyAction.ShowTrackInfo:
                 var fullInfo = TagReader.GetFullTrackInfo(Player.CurrentTrack.Path);
@@ -80,10 +80,11 @@ public partial class MainWindow
                 }
                 break;
             case HotkeyAction.ToggleRepeat:
-                RepeatButton_Click(null, null);
+                SwtichRepeatMode();
                 break;
             case HotkeyAction.ToggleShuffle:
-                ShuffleButton_Click(null, null);
+                _playService.IsShuffleEnabled = !_playService.IsShuffleEnabled;
+                RebuildPlaybackQueue();
                 break;
             case HotkeyAction.OpenFullScreenSpectrum:
                 OpenSpectrumFullScreen();
@@ -107,7 +108,7 @@ public partial class MainWindow
                 }
                 break;
             case HotkeyAction.ToggleFavorite:
-                FavoriteButton_Click(null, null);
+                AddOrRemoveToFavorites();
                 break;
             case HotkeyAction.OpenConsole:
                 ToggleDebugConsole();

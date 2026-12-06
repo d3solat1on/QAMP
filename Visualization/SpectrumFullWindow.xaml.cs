@@ -17,7 +17,7 @@ namespace QAMP.Visualization
         {
             FullSpectrumViewer.IsFullScreenSpectrum = true;
             int normalCount = Math.Clamp(
-                SettingsManager.Instance.Config.VisualizerBarCount,
+                SettingsManager.Instance.Graphics.VisualizerBarCount,
                 SpectrumControl.MinimumConfiguredBarCount,
                 SpectrumControl.MaximumConfiguredBarCount);
             FullSpectrumViewer.SetBarCount(normalCount * 2);
@@ -58,7 +58,7 @@ namespace QAMP.Visualization
 
         private void SpectrumFullWindow_KeyDown(object sender, KeyEventArgs e)
         {
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Hotkeys;
             if (config?.Hotkeys == null) return;
 
             var targetHotkey = config.Hotkeys.FirstOrDefault(h => h.Action == HotkeyAction.OpenFullScreenSpectrum);

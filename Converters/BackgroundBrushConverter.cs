@@ -11,7 +11,7 @@ public class BackgroundBrushConverter : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         string? elementPart = parameter as string;
-        var config = SettingsManager.Instance.Config;
+        var config = SettingsManager.Instance.Graphics;
         string bgPath = (value as string) ?? string.Empty;
 
         if (!config.UseCustomBackground || string.IsNullOrWhiteSpace(bgPath))

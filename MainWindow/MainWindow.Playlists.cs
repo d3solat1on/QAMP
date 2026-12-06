@@ -15,12 +15,21 @@ namespace QAMP
 {
     public partial class MainWindow
     {
-        private readonly SettingsManager _settingsManager = SettingsManager.Instance;
-        private AppSettings AppSettings => _settingsManager.Config;
-        private static readonly HashSet<string> SupportedExtensions = new(StringComparer.OrdinalIgnoreCase)
-        {
-            ".mp3", ".wav", ".flac", ".m4a", ".aac", ".ogg", ".wma", ".ape", ".opus", ".mpc", ".alac"
-        };
+        private static readonly HashSet<string> SupportedExtensions =
+        [
+            with(StringComparer.OrdinalIgnoreCase),
+            ".mp3",
+            ".wav",
+            ".flac",
+            ".m4a",
+            ".aac",
+            ".ogg",
+            ".wma",
+            ".ape",
+            ".opus",
+            ".mpc",
+            ".alac"
+        ];
         private Playlist? _previousPlaylist;
         private async Task ProcessDroppedPaths(string[] paths)
         {
@@ -210,8 +219,9 @@ namespace QAMP
                     }
                     catch (Exception ex)
                     {
+                        string errorMessage = Application.Current.TryFindResource("LngError") as string ?? "Error";
                         App.LogException(ex, "RemoveTracksFromPlaylist");
-                        NotificationWindow.Show($"Не удалось удалить треки: {ex.Message}", this);
+                        NotificationWindow.Show($"{errorMessage} {ex.Message}", this);
                     }
                 }
             }
@@ -250,9 +260,9 @@ namespace QAMP
             if (PlaylistsListBox.SelectedItem is Playlist selected)
             {
                 _previousPlaylist = selected;
+                selected.Tracks.CollectionChanged += CurrentPlaylistTracks_CollectionChanged;
                 MusicLibrary.Instance.CurrentPlaylist = selected;
 
-                System.Diagnostics.Debug.WriteLine($"View playlist: {selected.Name} (Tracks: {selected.Tracks.Count})");
                 ApplySort(selected.SortType);
 
                 if (selected.IsSystemPlaylist || selected.CoverImage == null)
@@ -288,6 +298,13 @@ namespace QAMP
                     ScrollViewer? scrollViewer = FindVisualChild<ScrollViewer>(TracksDataGrid);
                     scrollViewer?.ScrollToVerticalOffset(selected.CachedScrollOffset);
                 }, System.Windows.Threading.DispatcherPriority.Loaded);
+            }
+        }
+        private void CurrentPlaylistTracks_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        {
+            if (Library.CurrentPlaylist != null)
+            {
+                RefreshPlaylistNumbers([.. Library.CurrentPlaylist.Tracks]);
             }
         }
     }

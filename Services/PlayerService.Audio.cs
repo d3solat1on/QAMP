@@ -96,7 +96,7 @@ public partial class PlayerService
         if (_crossfadeStream != 0) ApplyEqualizerToStream(_crossfadeStream);
     }
 
-    private void ApplyEqualizerToStream(int stream)
+    private void ApplyEqualizerToStream(int stream, float[]? equalizerGains = null)
     {
         if (stream == 0) return;
 
@@ -128,15 +128,16 @@ public partial class PlayerService
             effects.CompressorFxHandle = 0;
         }
 
-        var config = SettingsManager.Instance.Config;
+        var config = SettingsManager.Instance.Audio;
         if (!Bass.BASS_ChannelSetAttribute(stream, BASSAttribute.BASS_ATTRIB_PAN, (float)config.Balance))
         {
             LogBassFailure(stream, "setting balance");
         }
         ApplyPlaybackRateToStream(stream, config.Tempo, config.Pitch);
 
+        float[] sourceGains = equalizerGains ?? EqGains;
         float[] effectiveGains = new float[EqGains.Length];
-        EqGains.CopyTo(effectiveGains, 0);
+        Array.Copy(sourceGains, effectiveGains, Math.Min(sourceGains.Length, effectiveGains.Length));
 
         if (config.VocalEnhancementEnabled)
         {
@@ -195,7 +196,7 @@ public partial class PlayerService
         ApplyOptionalEffects(stream, effects, config);
     }
 
-    private static void ApplyOptionalEffects(int stream, StreamEffects effects, AppSettings config)
+    private static void ApplyOptionalEffects(int stream, StreamEffects effects, AudioSettings config)
     {
         if (config.ReverbEnabled)
         {
@@ -324,17 +325,91 @@ public partial class PlayerService
 
         ApplyEqualizerToStream();
 
-        var config = SettingsManager.Instance.Config;
+        var config = SettingsManager.Instance.Audio;
         for (int i = 0; i < gains.Length && i < config.EqualizerGains.Length; i++)
         {
             config.EqualizerGains[i] = gains[i];
         }
-        SettingsManager.Instance.Save();
+        SettingsManager.Instance.SaveAudio();
     }
 
     public void ApplyCurrentEqGains()
     {
         ApplyEqualizerToStream();
+    }
+
+    public void ApplyEqualizerForCurrentTrack()
+    {
+        if (CurrentTrack == null) return;
+
+        SetEqualizerGainsForTrack(CurrentTrack);
+        ApplyEqualizerToStream();
+    }
+
+    public string GetActiveEqualizerPresetName()
+    {
+        var config = SettingsManager.Instance.Audio;
+        if (CurrentTrack == null || !config.UseAutoEQ)
+            return config.EqualizerPreset;
+
+        if (IsGenreMissing(CurrentTrack.Genre))
+            return config.UseCustomEQWhenGenreIsNull ? "Custom" : "Default";
+
+        float[]? genreGains = GetEqFromGenre(CurrentTrack.Genre);
+        if (genreGains == null)
+            return config.EqualizerPreset;
+
+        return Models.EqualizerPresets.Presets
+            .FirstOrDefault(preset => ReferenceEquals(preset.Value, genreGains))
+            .Key ?? config.EqualizerPreset;
+    }
+
+    private void SetEqualizerGainsForTrack(Track track)
+    {
+        float[] gains = GetEqualizerGainsForTrack(track);
+        Array.Fill(EqGains, 0f);
+        Array.Copy(gains, EqGains, Math.Min(gains.Length, EqGains.Length));
+    }
+
+    private static float[] GetEqualizerGainsForTrack(Track track)
+    {
+        var config = SettingsManager.Instance.Audio;
+        if (!config.UseAutoEQ)
+            return ToEqualizerGains(config.EqualizerGains);
+
+        if (IsGenreMissing(track.Genre))
+        {
+            return config.UseCustomEQWhenGenreIsNull
+                ? ToEqualizerGains(config.CustomEqualizerGains)
+                : Models.EqualizerPresets.Presets["Default"].ToArray();
+        }
+
+        return GetEqFromGenre(track.Genre) is { } genreGains
+            ? genreGains.ToArray()
+            : ToEqualizerGains(config.EqualizerGains);
+    }
+
+    private static float[] ToEqualizerGains(double[]? gains)
+    {
+        float[] result = new float[10];
+        if (gains == null) return result;
+
+        for (int i = 0; i < gains.Length && i < result.Length; i++)
+            result[i] = (float)gains[i];
+
+        return result;
+    }
+
+    private static bool IsGenreMissing(string? genre)
+    {
+        if (string.IsNullOrWhiteSpace(genre)) return true;
+
+        string normalizedGenre = genre.Trim();
+        return normalizedGenre.Equals("Unknown", StringComparison.OrdinalIgnoreCase)
+            || normalizedGenre.Equals("Unknown Genre", StringComparison.OrdinalIgnoreCase)
+            || normalizedGenre.Equals("Неизвестно", StringComparison.OrdinalIgnoreCase)
+            || normalizedGenre.Equals("Неизвестный жанр", StringComparison.OrdinalIgnoreCase)
+            || normalizedGenre.Equals("N/A", StringComparison.OrdinalIgnoreCase);
     }
 
     public void ApplyAudioEffects()
@@ -344,10 +419,10 @@ public partial class PlayerService
 
     public void ApplyPlaybackRate(double tempo, double pitch)
     {
-        var config = SettingsManager.Instance.Config;
+        var config = SettingsManager.Instance.Audio;
         config.Tempo = tempo;
         config.Pitch = pitch;
-        SettingsManager.Instance.Save();
+        SettingsManager.Instance.SaveAudio();
 
         if (_currentStream != 0)
         {
@@ -393,6 +468,53 @@ public partial class PlayerService
             }
         }
     }
+    public static float[]? GetEqFromGenre(string genre)
+    {
+        if (string.IsNullOrWhiteSpace(genre))
+            return null;
+
+        string[] tokens = genre
+            .ToLowerInvariant()
+            .Split(['/', ';', ',', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        foreach (string token in tokens)
+        {
+            if (token.Contains("metal") || token.Contains("deathcore") || token.Contains("thrash"))
+                return Models.EqualizerPresets.Presets["Metal"];
+
+            if (token.Contains("rock") || token.Contains("punk") || token.Contains("grunge") || token.Contains("alternative"))
+                return Models.EqualizerPresets.Presets["Rock"];
+
+            if (token.Contains("lo-fi") || token.Contains("lofi"))
+                return Models.EqualizerPresets.Presets["Lo-Fi"];
+
+            if (token.Contains("electronic") || token.Contains("edm") || token.Contains("house") || token.Contains("techno") || token.Contains("trance"))
+                return Models.EqualizerPresets.Presets["Electronic"];
+
+            if (token.Contains("hip-hop") || token.Contains("hip hop") || token.Contains("rap") || token.Contains("trap"))
+                return Models.EqualizerPresets.Presets["Hip-Hop"];
+
+            if (token.Contains("jazz") || token.Contains("blues") || token.Contains("acoustic"))
+                return Models.EqualizerPresets.Presets["Jazz"];
+
+            if (token.Contains("classical") || token.Contains("orchestral") || token.Contains("symphony"))
+                return Models.EqualizerPresets.Presets["Classical"];
+
+            if (token.Contains("ambient") || token.Contains("chill"))
+                return Models.EqualizerPresets.Presets["Ambient"];
+
+            if (token.Contains("podcast") || token.Contains("speech") || token.Contains("audiobook"))
+                return Models.EqualizerPresets.Presets["Podcast"];
+
+            if (token.Contains("vocal") || token.Contains("ballad"))
+                return Models.EqualizerPresets.Presets["Vocal"];
+
+            if (token.Contains("pop"))
+                return Models.EqualizerPresets.Presets["Pop"];
+        }
+
+        return null;
+    }
     public async Task SwitchOutputModeAsync(bool enableWasapi)
     {
         System.Diagnostics.Debug.WriteLine($"[AUDIO] Switching output mode. WASAPI enabled: {enableWasapi}");
@@ -430,12 +552,12 @@ public partial class PlayerService
                 WasapiEngine.Instance.Start(
                     _currentStream,
                     _channelInfo,
-                    SettingsManager.Instance.Config.OutputDeviceId,
+                    SettingsManager.Instance.Audio.OutputDeviceId,
                     (float)(_volume * _masterGain));
             }
             else
             {
-                int targetDeviceId = SettingsManager.Instance.Config.OutputDeviceId;
+                int targetDeviceId = SettingsManager.Instance.Audio.OutputDeviceId;
                 Bass.BASS_ChannelSetDevice(_currentStream, targetDeviceId);
                 if (!Bass.BASS_ChannelPlay(_currentStream, false))
                 {
@@ -478,9 +600,9 @@ public partial class PlayerService
 
     public void SetOutputDevice(int deviceId)
     {
-        var config = SettingsManager.Instance.Config;
+        var config = SettingsManager.Instance.Audio;
         config.OutputDeviceId = deviceId;
-        SettingsManager.Instance.Save();
+        SettingsManager.Instance.SaveAudio();
 
         if (_isInitialized)
         {

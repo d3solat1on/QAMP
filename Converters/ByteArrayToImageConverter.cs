@@ -2,9 +2,7 @@ using System.Globalization;
 using System.Windows.Data;
 using QAMP.Services;
 using QAMP.Models;
-using System.Windows.Media.Imaging;
 using System.IO;
-using System.Drawing;
 
 namespace QAMP.Converters
 {

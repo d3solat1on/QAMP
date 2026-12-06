@@ -26,8 +26,9 @@ public static class CoverImageCacheService
         {
             try
             {
-                var config = Models.SettingsManager.Instance.Config;
-                return config.EnableCoverCache && !config.IsCompactMode;
+                var configGraphics = Models.SettingsManager.Instance.Graphics;
+                var config = Models.SettingsManager.Instance.System;
+                return config.EnableCoverCache && !configGraphics.IsCompactMode;
             }
             catch
             {
@@ -155,7 +156,7 @@ public static class CoverImageCacheService
     {
         try
         {
-            return Models.SettingsManager.Instance.Config.IsCompactMode;
+            return Models.SettingsManager.Instance.Graphics.IsCompactMode;
         }
         catch
         {

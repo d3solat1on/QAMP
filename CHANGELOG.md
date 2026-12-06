@@ -1,4 +1,10 @@
 # CHANGELOG
+# (04.12.2026) Version 1.8.8.6:
+    - Additional information about the track itself has been added to the "Track Details" window.  
+    - The tray icon can be replaced or hidden.  
+    - An option to enable an auto-equalizer has been added.  
+    - The spectrum visualizer has been migrated from a third-party library, ScottPlot, to a custom, lightweight WPF control.
+
 # (27.11.2026) Version 1.8.8.5:
     - Minor spectrum optimization.  
     - The bottom control panel can be moved to the top.

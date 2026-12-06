@@ -18,6 +18,8 @@ public static class AppDataManager
     /// </summary>
     public static string AppDataPath => _appDataPath;
 
+    private static readonly string _settingsFolderPath = Path.Combine(_appDataPath, "Settings");
+
     /// <summary>
     /// Получает полный путь к файлу в папке AppData
     /// </summary>
@@ -25,6 +27,12 @@ public static class AppDataManager
     {
         EnsureAppDataFolderExists();
         return Path.Combine(_appDataPath, fileName);
+    }
+    public static string GetSettingsFilePath(string fileName)
+    {
+        EnsureAppDataFolderExists();
+        Directory.CreateDirectory(_settingsFolderPath);
+        return Path.Combine(_settingsFolderPath, fileName);
     }
 
     /// <summary>
@@ -44,6 +52,7 @@ public static class AppDataManager
     public static string FontsFolderPath => Path.Combine(_appDataPath, "Fonts");
     public static string LanguageFolderPath => Path.Combine(_appDataPath, "Localization");
     public static string CovercacheFolderPath => Path.Combine(_appDataPath, "covercache");
+    public static string IconsFolderPath => Path.Combine(_appDataPath, "Icons");
 
     public static void MigrateLegacyUserFiles()
     {
@@ -120,6 +129,10 @@ public static class AppDataManager
 
     // Публичные свойства для путей к конкретным файлам
     public static string DatabasePath => GetFilePath("library.db");
-    public static string SettingsPath => GetFilePath("settings.json");
+    public static string SettingsPath => GetSettingsFilePath("settings.json");
+    public static string AudioSettingsPath => GetSettingsFilePath("audio_settings.json");
+    public static string GraphicsSettingsPath => GetSettingsFilePath("graphics_settings.json");
+    public static string IconSettingsPath => GetSettingsFilePath("icon_settings.json");
+    public static string HotkeysSettingsPath => GetSettingsFilePath("hotkeys_settings.json");
     public static string CrashLogPath => GetFilePath("crash_log.txt");
 }

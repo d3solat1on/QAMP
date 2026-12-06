@@ -13,7 +13,7 @@ namespace QAMP.Services
 
         public static void LoadThemeFromConfig()
         {
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Graphics;
             if (!TryApplyThemeResources(config.ColorScheme))
             {
                 System.Diagnostics.Debug.WriteLine(
@@ -30,9 +30,9 @@ namespace QAMP.Services
                 return false;
             }
 
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Graphics;
             config.ColorScheme = themeName;
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveGraphics();
             UpdateAccentColor(config.AccentColor);
             config.NotifyThemeResourcesChanged();
             System.Diagnostics.Debug.WriteLine($"ThemeManager: Theme applied: {themeName}");

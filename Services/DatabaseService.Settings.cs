@@ -1,4 +1,3 @@
-using System.IO;
 using Microsoft.Data.Sqlite;
 
 namespace QAMP.Services;
@@ -77,7 +76,7 @@ public partial class DatabaseService
             return string.Empty;
         }
     }
-    public static int GetLastPlaylistId()
+    public static int? GetLastPlaylistId()
     {
         try
         {
@@ -88,14 +87,14 @@ public partial class DatabaseService
 
             var result = cmd.ExecuteScalar();
             if (result == null || result == DBNull.Value)
-                return -1;
+                return null;
 
             return Convert.ToInt32(result);
         }
         catch (Exception ex)
         {
             App.LogException(ex, "GetLastPlaylistId");
-            return -1;
+            return null;
         }
     }
     public static async Task SaveLastPlaylistId(int playlistId)

@@ -24,11 +24,12 @@ public partial class PlayerService
 
             StopInternal();
             CurrentTrack = track;
+            SetEqualizerGainsForTrack(track);
             _playCountIncremented = false;
             _listenedSeconds = 0;
             _lastCountPosition = -1;
             _crossfadeAttempted = false;
-            _usesWasapiCurrentStream = SettingsManager.Instance.Config.UseWASAPI;
+            _usesWasapiCurrentStream = SettingsManager.Instance.Audio.UseWASAPI;
 
             int stream = 0;
             if (!_usesWasapiCurrentStream && WasapiEngine.Instance.IsInitialized)
@@ -53,14 +54,13 @@ public partial class PlayerService
                 }
 
                 _currentStream = stream;
-                ApplyEqualizerToStream();
 
                 long length = Bass.BASS_ChannelGetLength(stream, BASSMode.BASS_POS_BYTE);
                 _duration = Bass.BASS_ChannelBytes2Seconds(stream, length);
 
                 if (!_usesWasapiCurrentStream)
                 {
-                    int targetDeviceId = SettingsManager.Instance.Config.OutputDeviceId;
+                    int targetDeviceId = SettingsManager.Instance.Audio.OutputDeviceId;
                     Bass.BASS_ChannelSetDevice(stream, targetDeviceId);
                 }
 
@@ -82,13 +82,15 @@ public partial class PlayerService
                 WasapiEngine.Instance.Start(
                     _currentStream,
                     _channelInfo,
-                    SettingsManager.Instance.Config.OutputDeviceId,
+                    SettingsManager.Instance.Audio.OutputDeviceId,
                     (float)(_volume * _masterGain));
             }
             else if (!Bass.BASS_ChannelPlay(_currentStream, false))
             {
                 throw new Exception($"Failed to play stream. Error: {Bass.BASS_ErrorGetCode()}");
             }
+
+            ApplyEqualizerToStream();
 
             IsPlaying = true;
             _positionTimer.Start();
@@ -178,9 +180,10 @@ public partial class PlayerService
         try
         {
             CurrentTrack = track;
+            SetEqualizerGainsForTrack(track);
             _lastCountPosition = -1;
 
-            _usesWasapiCurrentStream = SettingsManager.Instance.Config.UseWASAPI;
+            _usesWasapiCurrentStream = SettingsManager.Instance.Audio.UseWASAPI;
             int stream = CreateStreamFromFile(track.Path, _usesWasapiCurrentStream);
             if (stream == 0) return;
 
@@ -200,7 +203,7 @@ public partial class PlayerService
 
             if (!_usesWasapiCurrentStream)
             {
-                int targetDeviceId = SettingsManager.Instance.Config.OutputDeviceId;
+                int targetDeviceId = SettingsManager.Instance.Audio.OutputDeviceId;
                 Bass.BASS_ChannelSetDevice(stream, targetDeviceId);
             }
 
@@ -221,7 +224,7 @@ public partial class PlayerService
                     WasapiEngine.Instance.Start(
                         _currentStream,
                         _channelInfo,
-                        SettingsManager.Instance.Config.OutputDeviceId,
+                        SettingsManager.Instance.Audio.OutputDeviceId,
                         (float)(_volume * _masterGain));
                 }
                 else
@@ -257,11 +260,12 @@ public partial class PlayerService
         {
             Stop();
             CurrentTrack = track;
+            SetEqualizerGainsForTrack(track);
             _playCountIncremented = false;
             _listenedSeconds = 0;
             _lastCountPosition = 0;
 
-            _usesWasapiCurrentStream = SettingsManager.Instance.Config.UseWASAPI;
+            _usesWasapiCurrentStream = SettingsManager.Instance.Audio.UseWASAPI;
             int stream = CreateStreamFromFile(track.Path, _usesWasapiCurrentStream);
 
             if (stream == 0)
@@ -297,12 +301,10 @@ public partial class PlayerService
             if ((_actualPlayingQueue == null || _actualPlayingQueue.Count == 0) && MusicLibrary.Instance.PlaybackQueue.Count > 0)
             {
                 _actualPlayingQueue = [.. MusicLibrary.Instance.PlaybackQueue];
-                System.Diagnostics.Debug.WriteLine($"[QUEUE] [QUEUE] Queue restored from PlaybackQueue: {_actualPlayingQueue.Count} tracks");
             }
             else if (_actualPlayingQueue == null || _actualPlayingQueue.Count == 0)
             {
                 _actualPlayingQueue = [track];
-                System.Diagnostics.Debug.WriteLine("[QUEUE] [QUEUE] Current track set as the only entry in the queue");
             }
 
             TrackChanged?.Invoke(track);
@@ -350,7 +352,7 @@ public partial class PlayerService
                     Position = newPosition;
                     PositionChanged?.Invoke(Position);
 
-                    var config = SettingsManager.Instance.Config;
+                    var config = SettingsManager.Instance.Audio;
                     if (!_crossfadeAttempted &&
                         _crossfadeStream == 0 &&
                         !_usesWasapiCurrentStream &&
@@ -420,7 +422,7 @@ public partial class PlayerService
                     WasapiEngine.Instance.Start(
                         _currentStream,
                         _channelInfo,
-                        SettingsManager.Instance.Config.OutputDeviceId,
+                        SettingsManager.Instance.Audio.OutputDeviceId,
                         (float)(_volume * _masterGain));
                 }
             }

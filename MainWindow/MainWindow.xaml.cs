@@ -23,7 +23,6 @@ namespace QAMP
         private MediaControlsManager? _mediaManager;
         private bool _isClosing = false;
 
-
         public MainWindow()
         {
             InitializeComponent();
@@ -33,15 +32,13 @@ namespace QAMP
             _nowPlayingPanel = (StackPanel?)FindName("NowPlayingPanel");
 
             this.KeyDown += Window_KeyDown;
+            StateChanged += (sender, args) => IconHelper.UpdateStateIcon();
+            IsVisibleChanged += (sender, args) => IconHelper.UpdateStateIcon();
             DebugConsoleContainer.Content = new Windows.DebugConsoleView();
             AppConsole.Log("Console initialized.");
-            System.Diagnostics.Debug.WriteLine("Path to database: " + DatabaseService.DatabasePath);
-            System.Diagnostics.Debug.WriteLine($"Folder exists: {Directory.Exists(Path.GetDirectoryName(DatabaseService.DatabasePath))}");
 
             DatabaseService.EnsureDatabaseCreated();
 
-            System.Diagnostics.Debug.WriteLine($"Database exists: {File.Exists(DatabaseService.DatabasePath)}");
-            System.Diagnostics.Debug.WriteLine($"Database size: {new FileInfo(DatabaseService.DatabasePath).Length} bytes");
             DataContext = MusicLibrary.Instance;
 
             Player.TrackChanged += OnTrackChanged;
@@ -55,38 +52,54 @@ namespace QAMP
             PreviewKeyDown += TracksDataGrid_PreviewKeyDown;
             PreviewMouseLeftButtonDown += Window_PreviewMouseLeftButtonDown;
             PlayerService.Instance.AddSpectrumControl(SpectrumViewer);
-#if DEBUG
-            System.Diagnostics.Debug.WriteLine($"Memory usage on start: {MemoryProfiler.GetMemoryUsage()}");
-#endif
+
             Closing += (s, e) => OnClosing(e);
         }
         private void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
-            System.Diagnostics.Debug.WriteLine("MainWindow Loaded start");
-
-            if (_mediaManager == null)
-            {
-                var hwnd = new WindowInteropHelper(this).Handle;
-                if (hwnd != IntPtr.Zero)
-                {
-                    _mediaManager = new MediaControlsManager();
-                    InitializeMediaControlsManagerHandlers();
-
-                    _mediaManager.UpdatePlaybackStatus(Player.IsPlaying);
-                }
-            }
-
+            IconHelper.UpdateStateIcon();
+            SetMediaControlsEnabled(SettingsManager.Instance.System.EnableSystemMediaControls);
 
             double savedVolume = DatabaseService.GetVolume();
             Player.Volume = savedVolume;
             VolumeSlider.Value = savedVolume * 100;
             VolumePercentage?.Text = $"{savedVolume * 100:F0}%";
 
-            var savedSort = AppSettings.CurrentPlaylistSort;
+            var savedSort = SettingsManager.Instance.System.CurrentPlaylistSort;
             ApplyPlaylistSorting(savedSort);
             ApplyPanelLayout();
             ApplyTrackColumnVisibility();
             _ = InitializePlaylistsAndTracksAsync();
+        }
+
+        public void SetMediaControlsEnabled(bool isEnabled)
+        {
+            if (!isEnabled)
+            {
+                var manager = _mediaManager;
+                _mediaManager = null;
+                manager?.Dispose();
+                return;
+            }
+
+            if (_mediaManager != null)
+                return;
+
+            if (new WindowInteropHelper(this).Handle == IntPtr.Zero)
+                throw new InvalidOperationException("The main window handle is not available for system media controls.");
+
+            _mediaManager = new MediaControlsManager();
+            InitializeMediaControlsManagerHandlers();
+            _mediaManager.UpdatePlaybackStatus(Player.IsPlaying);
+
+            if (Player.CurrentTrack is { } currentTrack)
+            {
+                _mediaManager.UpdateTrackInfo(
+                    currentTrack.Name,
+                    currentTrack.Executor,
+                    currentTrack.Album,
+                    currentTrack.CoverImage);
+            }
         }
 
         /// <summary>
@@ -107,12 +120,7 @@ namespace QAMP
                 _tracksLoadingPlaceholder?.Visibility = Visibility.Visible;
                 TracksDataGrid.Visibility = Visibility.Collapsed;
 
-                await MusicLibrary.Instance.LoadAllPlaylistsTracksAsync(
-                    onProgress: (current, total) =>
-                    {
-                        System.Diagnostics.Debug.WriteLine($"Tracks loading progress: {current}/{total}");
-                    }
-                );
+                await MusicLibrary.Instance.LoadAllPlaylistsTracksAsync();
 
                 _tracksLoadingPlaceholder?.Visibility = Visibility.Collapsed;
                 TracksDataGrid.Visibility = Visibility.Visible;
@@ -203,10 +211,10 @@ namespace QAMP
         private async Task RestoreLastPlaylistAndTrackAsync()
         {
             // Загружаем последний выбранный плейлист
-            int lastPlaylistId = DatabaseService.GetLastPlaylistId();
-            if (lastPlaylistId != -1)
+            int? lastPlaylistId = DatabaseService.GetLastPlaylistId();
+            if (lastPlaylistId.HasValue)
             {
-                var playlist = MusicLibrary.Instance.Playlists.FirstOrDefault(p => p.Id == lastPlaylistId);
+                var playlist = MusicLibrary.Instance.Playlists.FirstOrDefault(p => p.Id == lastPlaylistId.Value);
 
                 if (playlist != null)
                 {
@@ -219,14 +227,12 @@ namespace QAMP
                     }
 
                     string lastTrackPath = DatabaseService.GetLastTrackPath();
-                    System.Diagnostics.Debug.WriteLine($"RestoreLastPlaylistAndTrackAsync - LastTrackPath={lastTrackPath}");
 
                     if (!string.IsNullOrEmpty(lastTrackPath))
                     {
                         var lastTrack = playlist.Tracks.FirstOrDefault(t => t.Path == lastTrackPath);
                         if (lastTrack != null)
                         {
-                            System.Diagnostics.Debug.WriteLine($"Loading track: {lastTrack.Name}");
                             _playService.LoadTrack(lastTrack);
 
                             double positionStr = DatabaseService.GetLastTrackPosition();
@@ -257,9 +263,6 @@ namespace QAMP
                 System.Diagnostics.Debug.WriteLine($"No last playlist found");
                 OnTrackChanged(null);
             }
-#if DEBUG
-            System.Diagnostics.Debug.WriteLine($"Memory usage after loading: {MemoryProfiler.GetMemoryUsage()}");
-#endif
         }
 
         private void OnPlaybackPaused(bool isPaused)
@@ -273,7 +276,7 @@ namespace QAMP
 
             try
             {
-                var config = SettingsManager.Instance.Config;
+                var config = SettingsManager.Instance.System;
 
                 if (config == null || !config.CloseToTray)
                 {
@@ -297,10 +300,10 @@ namespace QAMP
                 }
 
                 _isClosing = true;
+                SetMediaControlsEnabled(false);
                 _playService?.Dispose();
                 DiscordRpcService.Shutdown();
                 LyricsCache.Clear();
-                SettingsManager.Instance.Save();
             }
             catch (Exception ex)
             {
@@ -341,10 +344,22 @@ namespace QAMP
             }
         }
         private void Close_Click(object sender, RoutedEventArgs e) => Close();
-        private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+        private void Minimize_Click(object sender, RoutedEventArgs e)
+        {
+            WindowState = WindowState.Minimized;
+            IconHelper.UpdateStateIcon();
+        }
+
         private void Maximize_Click(object sender, RoutedEventArgs e)
         {
-            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+            if (WindowState == WindowState.Maximized)
+            {
+                WindowState = WindowState.Normal;
+            }
+            else
+            {
+                WindowState = WindowState.Maximized;
+            }
         }
     }
     public partial class MainWindow

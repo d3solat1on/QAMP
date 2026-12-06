@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Windows.Threading;
-using QAMP.Models;
 
 namespace QAMP.Services;
 
@@ -32,32 +31,4 @@ public static class MemoryOptimizer
             });
         }), DispatcherPriority.ApplicationIdle);
     }
-#if DEBUG
-    public static void FreeRam()
-    {
-
-        CoverImageCacheService.ClearMemoryCache();
-        LyricsCache.Clear();
-
-        System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
-
-        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
-        GC.WaitForPendingFinalizers();
-        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
-
-        try
-        {
-            using var process = Process.GetCurrentProcess();
-            EmptyWorkingSet(process.Handle);
-        }
-        catch (Exception ex)
-        {
-            AppConsole.Log(ex.Message);
-        }
-
-    }
-
-    [System.Runtime.InteropServices.DllImport("psapi.dll")]
-    private static extern bool EmptyWorkingSet(IntPtr hProcess);
-#endif
 }

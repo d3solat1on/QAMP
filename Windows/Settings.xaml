@@ -81,11 +81,16 @@
                      Foreground="{DynamicResource ForegroundBrush}">
                 <ListBox.ItemContainerStyle>
                     <Style TargetType="{x:Type ListBoxItem}">
-                        <Setter Property="Padding" Value="12,10"/>
-                        <Setter Property="Margin" Value="0,0,0,4"/>
-                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                        <Setter Property="Background" Value="Transparent"/>
-                        <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}"/>
+                        <Setter Property="Padding"
+                                Value="12,10"/>
+                        <Setter Property="Margin"
+                                Value="0,0,0,4"/>
+                        <Setter Property="HorizontalContentAlignment"
+                                Value="Stretch"/>
+                        <Setter Property="Background"
+                                Value="Transparent"/>
+                        <Setter Property="Foreground"
+                                Value="{DynamicResource ForegroundBrush}"/>
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="{x:Type ListBoxItem}">
@@ -96,7 +101,8 @@
                                         <ContentPresenter VerticalAlignment="Center"/>
                                     </Border>
                                     <ControlTemplate.Triggers>
-                                        <Trigger Property="IsSelected" Value="True">
+                                        <Trigger Property="IsSelected"
+                                                 Value="True">
                                             <Setter TargetName="ItemBorder"
                                                     Property="Background"
                                                     Value="{DynamicResource AccentBrush}"/>
@@ -117,441 +123,457 @@
                           Grid.Column="1"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
-            <Grid Margin="20">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
+                <Grid Margin="20">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
 
-                <TextBlock Grid.Row="0"
-                           Text="{DynamicResource LngSettingsTitle}"
-                           FontSize="24"
-                           FontWeight="Bold"
-                           Margin="0,0,0,20"/>
+                    <TextBlock Grid.Row="0"
+                               Text="{DynamicResource LngSettingsTitle}"
+                               FontSize="24"
+                               FontWeight="Bold"
+                               Margin="0,0,0,20"/>
 
-                <GroupBox x:Name="InterfaceSettingsSection"
-                          Grid.Row="1"
-                          Header="{DynamicResource LngInterface}"
-                          Margin="0,0,0,20"
-                          Foreground="{DynamicResource ForegroundBrush}">
-                    <StackPanel Margin="10">
+                    <GroupBox x:Name="InterfaceSettingsSection"
+                              Grid.Row="1"
+                              Header="{DynamicResource LngInterface}"
+                              Margin="0,0,0,20"
+                              Foreground="{DynamicResource ForegroundBrush}">
+                        <StackPanel Margin="10">
 
-                        <GroupBox Header="{DynamicResource LngTheme}"
-                                  Margin="0,0,0,10"
-                                  Foreground="{DynamicResource ForegroundBrush}">
-                            <StackPanel Margin="10">
-                                <RadioButton x:Name="DarkThemeRadio"
-                                             Content="{DynamicResource LngDarkTheme}"
-                                             GroupName="Theme"
-                                             Margin="0,0,0,10"
+                            <GroupBox Header="{DynamicResource LngTheme}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <RadioButton x:Name="DarkThemeRadio"
+                                                 Content="{DynamicResource LngDarkTheme}"
+                                                 GroupName="Theme"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="StandardThemeRadio_Checked"/>
+
+                                    <RadioButton x:Name="LightThemeRadio"
+                                                 Content="{DynamicResource LngLightTheme}"
+                                                 GroupName="Theme"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="StandardThemeRadio_Checked"/>
+
+                                    <RadioButton x:Name="CustomThemeRadio"
+                                                 Content="{DynamicResource LngCustomTheme}"
+                                                 GroupName="Theme"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="CustomThemeRadio_Checked"/>
+
+                                    <GroupBox Header="{DynamicResource LngCustomThemes}"
+                                              Margin="0,5,0,0"
+                                              Foreground="{DynamicResource ForegroundBrush}">
+                                        <Grid Margin="10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <ComboBox x:Name="CustomThemesComboBox"
+                                                      Grid.Column="0"
+                                                      Margin="0,0,10,0"
+                                                      Height="25"
+                                                      VerticalContentAlignment="Center"
+                                                      SelectionChanged="CustomThemesComboBox_SelectionChanged">
+                                                <ComboBox.ItemContainerStyle>
+                                                    <Style TargetType="ComboBoxItem"
+                                                           BasedOn="{StaticResource ModernPlayerComboBox}"/>
+                                                </ComboBox.ItemContainerStyle>
+                                            </ComboBox>
+
+                                            <Button x:Name="AddThemeButton"
+                                                    Grid.Column="1"
+                                                    Style="{StaticResource ModernPlayerButton}"
+                                                    Content="{DynamicResource LngAddTheme}"
+                                                    Padding="10,0"
+                                                    Height="25"
+                                                    Click="AddThemeButton_Click"/>
+                                        </Grid>
+                                    </GroupBox>
+                                </StackPanel>
+                            </GroupBox>
+
+                            <GroupBox Header="{DynamicResource LngAccentColor}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <TextBlock x:Name="SelectColor"
+                                               Text="{DynamicResource LngMainColor}"
+                                               Foreground="{DynamicResource ForegroundBrush}"
+                                               Margin="0,0,0,5"/>
+                                    <TextBox x:Name="AccentColorTextBox"
+                                             Width="200"
+                                             HorizontalAlignment="Left"
+                                             TextChanged="AccentColorTextBox_TextChanged"
                                              Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="StandardThemeRadio_Checked"/>
-
-                                <RadioButton x:Name="LightThemeRadio"
-                                             Content="{DynamicResource LngLightTheme}"
-                                             GroupName="Theme"
-                                             Margin="0,0,0,10"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="StandardThemeRadio_Checked"/>
-
-                                <RadioButton x:Name="CustomThemeRadio"
-                                             Content="{DynamicResource LngCustomTheme}"
-                                             GroupName="Theme"
-                                             Margin="0,0,0,10"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="CustomThemeRadio_Checked"/>
-
-                                <GroupBox Header="{DynamicResource LngCustomThemes}"
-                                          Margin="0,5,0,0"
-                                          Foreground="{DynamicResource ForegroundBrush}">
-                                    <Grid Margin="10">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-
-                                        <ComboBox x:Name="CustomThemesComboBox"
-                                                  Grid.Column="0"
-                                                  Margin="0,0,10,0"
-                                                  Height="25"
-                                                  VerticalContentAlignment="Center"
-                                                  SelectionChanged="CustomThemesComboBox_SelectionChanged">
-                                            <ComboBox.ItemContainerStyle>
-                                                <Style TargetType="ComboBoxItem"
-                                                       BasedOn="{StaticResource ModernPlayerComboBox}"/>
-                                            </ComboBox.ItemContainerStyle>
-                                        </ComboBox>
-
-                                        <Button x:Name="AddThemeButton"
-                                                Grid.Column="1"
-                                                Style="{StaticResource ModernPlayerButton}"
-                                                Content="{DynamicResource LngAddTheme}"
-                                                Padding="10,0"
-                                                Height="25"
-                                                Click="AddThemeButton_Click"/>
-                                    </Grid>
-                                </GroupBox>
-                            </StackPanel>
-                        </GroupBox>
-
-                        <GroupBox Header="{DynamicResource LngAccentColor}"
-                                  Margin="0,0,0,10"
-                                  Foreground="{DynamicResource ForegroundBrush}">
-                            <StackPanel Margin="10">
-                                <TextBlock x:Name="SelectColor"
-                                           Text="{DynamicResource LngMainColor}"
-                                           Foreground="{DynamicResource ForegroundBrush}"
-                                           Margin="0,0,0,5"/>
-                                <TextBox x:Name="AccentColorTextBox"
-                                         Width="200"
-                                         HorizontalAlignment="Left"
-                                         TextChanged="AccentColorTextBox_TextChanged"
-                                         Foreground="{DynamicResource ForegroundBrush}"
-                                         Background="{DynamicResource TertiaryBackgroundBrush}"
-                                         BorderBrush="{DynamicResource BorderBrush}"/>
-                                <TextBlock x:Name="ColorPreview"
-                                           Margin="0,10,0,0"
-                                           FontSize="14"
-                                           Foreground="{DynamicResource ForegroundBrush}"/>
-                            </StackPanel>
-                        </GroupBox>
-                        <GroupBox Header="{DynamicResource LngTextBrush}"
-                                  Margin="0,0,0,10"
-                                  Foreground="{DynamicResource ForegroundBrush}">
-                            <StackPanel Margin="10">
-                                <TextBlock x:Name="SelectColorTextBrush"
-                                           Text="{DynamicResource LngMainColor}"
-                                           Foreground="{DynamicResource ForegroundBrush}"
-                                           Margin="0,0,0,5"/>
-                                <TextBox x:Name="TextBrushTextBox"
-                                         Width="200"
-                                         HorizontalAlignment="Left"
-                                         TextChanged="TextBrushTextBox_TextChanged"
-                                         Foreground="{DynamicResource ForegroundBrush}"
-                                         Background="{DynamicResource TertiaryBackgroundBrush}"
-                                         BorderBrush="{DynamicResource BorderBrush}"/>
-                                <TextBlock x:Name="ColorPreviewTextBrush"
-                                           Margin="0,10,0,0"
-                                           FontSize="14"
-                                           Foreground="{DynamicResource ForegroundBrush}"/>
-                            </StackPanel>
-                        </GroupBox>
-
-                        <GroupBox Header="{DynamicResource LngRounding}"
-                                  Margin="0,0,0,10"
-                                  Foreground="{DynamicResource ForegroundBrush}">
-                            <StackPanel Margin="10">
-                                <TextBlock x:Name="SelectNumber"
-                                           Text="{DynamicResource LngRoundingEnter}"
-                                           ToolTip="{DynamicResource LngErrorMessageRound}"
-                                           Foreground="{DynamicResource ForegroundBrush}"
-                                           Margin="0,0,0,5"/>
-                                <TextBox x:Name="CurrentRoundTextBox"
-                                         Width="200"
-                                         HorizontalAlignment="Left"
-                                         TextChanged="CurrentRound_TextChanged"
-                                         Foreground="{DynamicResource ForegroundBrush}"
-                                         Background="{DynamicResource TertiaryBackgroundBrush}"
-                                         BorderBrush="{DynamicResource BorderBrush}"/>
-                            </StackPanel>
-                        </GroupBox>
-                        <GroupBox Header="{DynamicResource LngPanels}"
-                                  Margin="0,0,0,10"
-                                  Foreground="{DynamicResource ForegroundBrush}">
-                            <StackPanel Margin="10">
-                                <GroupBox Header="{DynamicResource LngControlPanel}"
-                                          Margin="0,0,0,10"
-                                          Foreground="{DynamicResource ForegroundBrush}">
-                                    <StackPanel Margin="10">
-                                        <RadioButton x:Name="ControlPanelTopRadio"
-                                                     Content="{DynamicResource LngUp}"
-                                                     GroupName="ControlPanel"
-                                                     Margin="0,0,0,10"
-                                                     Foreground="{DynamicResource ForegroundBrush}"
-                                                     Checked="PanelLayout_Changed"/>
-                                        <RadioButton x:Name="ControlPanelBottomRadio"
-                                                     Content="{DynamicResource LngDown}"
-                                                     GroupName="ControlPanel"
-                                                     Margin="0,0,0,10"
-                                                     Foreground="{DynamicResource ForegroundBrush}"
-                                                     Checked="PanelLayout_Changed"/>
-                                    </StackPanel>
-                                </GroupBox>
-                                <GroupBox Header="{DynamicResource LngInfoTrackPanel}"
-                                          Margin="0,0,0,10"
-                                          Foreground="{DynamicResource ForegroundBrush}">
-                                    <StackPanel Margin="10">
-                                        <RadioButton x:Name="NowPlayingRightRadio"
-                                                     Content="{DynamicResource LngRight}"
-                                                     GroupName="TrackPanel"
-                                                     Margin="0,0,0,10"
-                                                     Foreground="{DynamicResource ForegroundBrush}"
-                                                     Checked="PanelLayout_Changed"/>
-                                        <RadioButton x:Name="NowPlayingLeftRadio"
-                                                     Content="{DynamicResource LngLeft}"
-                                                     GroupName="TrackPanel"
-                                                     Margin="0,0,0,10"
-                                                     Foreground="{DynamicResource ForegroundBrush}"
-                                                     Checked="PanelLayout_Changed"/>
-                                    </StackPanel>
-                                </GroupBox>
-                                <GroupBox Header="{DynamicResource LngInfoTrackPanelIsVisible}"
-                                          Margin="0,0,0,10"
-                                          Foreground="{DynamicResource ForegroundBrush}">
-                                    <StackPanel Margin="10">
-                                        <RadioButton x:Name="NowPlayingPanelVisible"
-                                                     Content="{DynamicResource LngVisible}"
-                                                     GroupName="TrackPanelVisible"
-                                                     Margin="0,0,0,10"
-                                                     Foreground="{DynamicResource ForegroundBrush}"
-                                                     Checked="NowPlayingPanelVisbile_Changed"/>
-                                        <RadioButton x:Name="NowPlayingPanelHidden"
-                                                     Content="{DynamicResource LngCollapsed}"
-                                                     GroupName="TrackPanelVisible"
-                                                     Margin="0,0,0,10"
-                                                     Foreground="{DynamicResource ForegroundBrush}"
-                                                     Checked="NowPlayingPanelVisbile_Changed"/>
-                                    </StackPanel>
-                                </GroupBox>
-                            </StackPanel>
-                        </GroupBox>
-                        <GroupBox Header="{DynamicResource LngTrackGridColumns}"
-                                  Margin="0,0,0,10"
-                                  Foreground="{DynamicResource ForegroundBrush}">
-                            <StackPanel Margin="10">
-                                <CheckBox x:Name="ShowTrackCoverColumnCheckBox"
-                                          Content="{DynamicResource LngTrackCoverColumn}"
-                                          Margin="0,0,0,10"
-                                          Foreground="{DynamicResource ForegroundBrush}"
-                                          Checked="TrackColumnVisibility_Changed"
-                                          Unchecked="TrackColumnVisibility_Changed"/>
-                                <CheckBox x:Name="ShowTrackTitleColumnCheckBox"
-                                          Content="{DynamicResource LngTrackTitleColumn}"
-                                          Margin="0,0,0,10"
-                                          Foreground="{DynamicResource ForegroundBrush}"
-                                          Checked="TrackColumnVisibility_Changed"
-                                          Unchecked="TrackColumnVisibility_Changed"/>
-                                <CheckBox x:Name="ShowTrackArtistColumnCheckBox"
-                                          Content="{DynamicResource LngTrackArtistColumn}"
-                                          Margin="0,0,0,10"
-                                          Foreground="{DynamicResource ForegroundBrush}"
-                                          Checked="TrackColumnVisibility_Changed"
-                                          Unchecked="TrackColumnVisibility_Changed"/>
-                                <CheckBox x:Name="ShowTrackAlbumColumnCheckBox"
-                                          Content="{DynamicResource LngTrackAlbumColumn}"
-                                          Margin="0,0,0,10"
-                                          Foreground="{DynamicResource ForegroundBrush}"
-                                          Checked="TrackColumnVisibility_Changed"
-                                          Unchecked="TrackColumnVisibility_Changed"/>
-                                <CheckBox x:Name="ShowTrackDurationColumnCheckBox"
-                                          Content="{DynamicResource LngTrackDurationColumn}"
-                                          Margin="0,0,0,10"
-                                          Foreground="{DynamicResource ForegroundBrush}"
-                                          Checked="TrackColumnVisibility_Changed"
-                                          Unchecked="TrackColumnVisibility_Changed"/>
-                                <CheckBox x:Name="ShowTrackBitrateColumnCheckBox"
-                                          Content="{DynamicResource LngTrackBitrateColumn}"
-                                          Margin="0,0,0,10"
-                                          Foreground="{DynamicResource ForegroundBrush}"
-                                          Checked="TrackColumnVisibility_Changed"
-                                          Unchecked="TrackColumnVisibility_Changed"/>
-                                <CheckBox x:Name="ShowTrackGenreColumnCheckBox"
-                                          Content="{DynamicResource LngTrackGenreColumn}"
-                                          Margin="0,0,0,10"
-                                          Foreground="{DynamicResource ForegroundBrush}"
-                                          Checked="TrackColumnVisibility_Changed"
-                                          Unchecked="TrackColumnVisibility_Changed"/>
-                                <CheckBox x:Name="ShowTrackDateColumnCheckBox"
-                                          Content="{DynamicResource LngTrackDateColumn}"
-                                          Foreground="{DynamicResource ForegroundBrush}"
-                                          Checked="TrackColumnVisibility_Changed"
-                                          Unchecked="TrackColumnVisibility_Changed"/>
-                            </StackPanel>
-                        </GroupBox>
-
-                        <GroupBox Header="{DynamicResource LngLanguage}"
-                                  Margin="0,0,0,10"
-                                  Foreground="{DynamicResource ForegroundBrush}">
-                            <StackPanel Margin="10">
-                                <RadioButton x:Name="LanguageRuRadio"
-                                             Content="{DynamicResource LngLanguageRussian}"
-                                             GroupName="Language"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Margin="0,0,0,10"
-                                             Checked="LanguageRadio_Checked"/>
-                                <RadioButton x:Name="LanguageEnRadio"
-                                             Content="{DynamicResource LngLanguageEnglish}"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Margin="0,0,0,10"
-                                             GroupName="Language"
-                                             Checked="LanguageRadio_Checked"/>
-                                <RadioButton x:Name="CustomLanguageRadio"
-                                             Content="{DynamicResource LngCustomLanguage}"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Margin="0,0,0,10"
-                                             GroupName="Language"
-                                             Checked="LanguageRadio_Checked"/>
-                                <GroupBox Header="{DynamicResource LngCustomLanguages}"
-                                          Margin="0,5,0,0"
-                                          Foreground="{DynamicResource ForegroundBrush}">
-                                    <Grid Margin="10">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-
-                                        <ComboBox x:Name="CustomLanguagesComboBox"
-                                                  Grid.Column="0"
-                                                  Margin="0,0,10,0"
-                                                  Height="25"
-                                                  VerticalContentAlignment="Center"
-                                                  SelectionChanged="CustomLanguagesComboBox_SelectionChanged">
-                                            <ComboBox.ItemContainerStyle>
-                                                <Style TargetType="ComboBoxItem"
-                                                       BasedOn="{StaticResource ModernPlayerComboBox}"/>
-                                            </ComboBox.ItemContainerStyle>
-                                        </ComboBox>
-
-                                        <Button x:Name="AddLanguageButton"
-                                                Grid.Column="1"
-                                                Style="{StaticResource ModernPlayerButton}"
-                                                Content="{DynamicResource LngAddLanguage}"
-                                                Padding="10,0"
-                                                Height="25"
-                                                Click="AddLanguageButton_Click"/>
-                                    </Grid>
-                                </GroupBox>
-                            </StackPanel>
-                        </GroupBox>
-                        <GroupBox Header="{DynamicResource LngAccentFont}"
-                                  Margin="0,0,0,10"
-                                  Foreground="{DynamicResource ForegroundBrush}">
-                            <StackPanel x:Name="FontRadioPanel"
-                                        Margin="10"/>
-                        </GroupBox>
-
-                    </StackPanel>
-                </GroupBox>
-
-                <GroupBox x:Name="GraphicsSettingsSection"
-                          Grid.Row="2"
-                          Header="{DynamicResource LngGraphics}"
-                          Margin="0,0,0,20"
-                          Visibility="Collapsed"
-                          Foreground="{DynamicResource ForegroundBrush}">
-                    <StackPanel Margin="10">
-
-                        <!-- Спектр -->
-                        <GroupBox Header="{DynamicResource LngSpectrum}"
-                                  Margin="0,0,0,10"
-                                  Foreground="{DynamicResource ForegroundBrush}">
-                            <StackPanel Margin="10">
-                                <RadioButton x:Name="VisualizerEnabled"
-                                             Content="{DynamicResource LngVisualizerEnabled}"
-                                             GroupName="VisualizerOnOff"
-                                             Margin="0,0,0,10"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="VisualizerToggle_Changed"/>
-                                <RadioButton x:Name="VisualizerDisabled"
-                                             Content="{DynamicResource LngVisualizerDisabled}"
-                                             GroupName="VisualizerOnOff"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="VisualizerToggle_Changed"/>
-
-                                <Separator Margin="0,10"
-                                           Background="{DynamicResource BorderBrush}"/>
-                                <TextBlock Text="{DynamicResource LngSpectrumType}"
-                                           Foreground="{DynamicResource ForegroundBrush}"
-                                           Margin="0,0,0,10"/>
-                                <RadioButton x:Name="SpectrumBarsRadio"
-                                             Content="{DynamicResource LngSpectrumTypeBars}"
-                                             GroupName="SpectrumType"
-                                             Margin="0,0,0,10"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="SpectrumType_Checked"/>
-                                <RadioButton x:Name="SpectrumLineRadio"
-                                             Content="{DynamicResource LngSpectrumTypeLine}"
-                                             GroupName="SpectrumType"
-                                             Margin="0,0,0,10"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="SpectrumType_Checked"/>
-                                <RadioButton x:Name="SpectrumCenteredBarsRadio"
-                                             Content="{DynamicResource LngSpectrumCenteredBars}"
-                                             GroupName="SpectrumType"
-                                             Margin="0,0,0,10"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="SpectrumType_Checked"/>
-                                <Separator Margin="0,0,0,10"
-                                           Background="{DynamicResource BorderBrush}"/>
-                                <TextBlock Text="{DynamicResource LngSpectrumColumns}"
-                                           Foreground="{DynamicResource ForegroundBrush}"
-                                           Margin="0,0,0,5"/>
-                                <DockPanel LastChildFill="True">
-                                    <TextBlock x:Name="SpectrumColumnsValueText"
-                                               DockPanel.Dock="Right"
-                                               Width="40"
-                                               TextAlignment="Right"
-                                               VerticalAlignment="Center"
+                                             Background="{DynamicResource TertiaryBackgroundBrush}"
+                                             BorderBrush="{DynamicResource BorderBrush}"/>
+                                    <TextBlock x:Name="ColorPreview"
+                                               Margin="0,10,0,0"
+                                               FontSize="14"
                                                Foreground="{DynamicResource ForegroundBrush}"/>
-                                    <Slider x:Name="SpectrumColumnsSlider"
-                                            Value="64"
-                                            Minimum="16"
-                                            Maximum="256"
-                                            TickFrequency="16"
-                                            IsSnapToTickEnabled="True"
-                                            ValueChanged="SpectrumColumnsSlider_ValueChanged"/>
-                                </DockPanel>
-                            </StackPanel>
-                        </GroupBox>
-                        <GroupBox Header="{DynamicResource LngGradientSpectrum}"
-                                  Margin="0,0,0,10"
-                                  Foreground="{DynamicResource ForegroundBrush}">
-                            <StackPanel Margin="10">
-                                <RadioButton x:Name="GradientEnabled"
-                                             Content="{DynamicResource LngGradientEnabledSpectrum}"
-                                             GroupName="GradientOnOff"
-                                             Margin="0,0,0,10"
+                                </StackPanel>
+                            </GroupBox>
+                            <GroupBox Header="{DynamicResource LngTextBrush}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <TextBlock x:Name="SelectColorTextBrush"
+                                               Text="{DynamicResource LngMainColor}"
+                                               Foreground="{DynamicResource ForegroundBrush}"
+                                               Margin="0,0,0,5"/>
+                                    <TextBox x:Name="TextBrushTextBox"
+                                             Width="200"
+                                             HorizontalAlignment="Left"
+                                             TextChanged="TextBrushTextBox_TextChanged"
                                              Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="GradientToggle_Changed"/>
-                                <RadioButton x:Name="GradientDisabled"
-                                             Content="{DynamicResource LngGradientDisabledSpectrum}"
-                                             GroupName="GradientOnOff"
+                                             Background="{DynamicResource TertiaryBackgroundBrush}"
+                                             BorderBrush="{DynamicResource BorderBrush}"/>
+                                    <TextBlock x:Name="ColorPreviewTextBrush"
+                                               Margin="0,10,0,0"
+                                               FontSize="14"
+                                               Foreground="{DynamicResource ForegroundBrush}"/>
+                                </StackPanel>
+                            </GroupBox>
+
+                            <GroupBox Header="{DynamicResource LngRounding}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <TextBlock x:Name="SelectNumber"
+                                               Text="{DynamicResource LngRoundingEnter}"
+                                               ToolTip="{DynamicResource LngErrorMessageRound}"
+                                               Foreground="{DynamicResource ForegroundBrush}"
+                                               Margin="0,0,0,5"/>
+                                    <TextBox x:Name="CurrentRoundTextBox"
+                                             Width="200"
+                                             HorizontalAlignment="Left"
+                                             TextChanged="CurrentRound_TextChanged"
                                              Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="GradientToggle_Changed"/>
+                                             Background="{DynamicResource TertiaryBackgroundBrush}"
+                                             BorderBrush="{DynamicResource BorderBrush}"/>
+                                </StackPanel>
+                            </GroupBox>
+                            <GroupBox Header="{DynamicResource LngPanels}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <GroupBox Header="{DynamicResource LngControlPanel}"
+                                              Margin="0,0,0,10"
+                                              Foreground="{DynamicResource ForegroundBrush}">
+                                        <StackPanel Margin="10">
+                                            <RadioButton x:Name="ControlPanelTopRadio"
+                                                         Content="{DynamicResource LngUp}"
+                                                         GroupName="ControlPanel"
+                                                         Margin="0,0,0,10"
+                                                         Foreground="{DynamicResource ForegroundBrush}"
+                                                         Checked="PanelLayout_Changed"/>
+                                            <RadioButton x:Name="ControlPanelBottomRadio"
+                                                         Content="{DynamicResource LngDown}"
+                                                         GroupName="ControlPanel"
+                                                         Margin="0,0,0,10"
+                                                         Foreground="{DynamicResource ForegroundBrush}"
+                                                         Checked="PanelLayout_Changed"/>
+                                        </StackPanel>
+                                    </GroupBox>
+                                    <GroupBox Header="{DynamicResource LngInfoTrackPanel}"
+                                              Margin="0,0,0,10"
+                                              Foreground="{DynamicResource ForegroundBrush}">
+                                        <StackPanel Margin="10">
+                                            <RadioButton x:Name="NowPlayingRightRadio"
+                                                         Content="{DynamicResource LngRight}"
+                                                         GroupName="TrackPanel"
+                                                         Margin="0,0,0,10"
+                                                         Foreground="{DynamicResource ForegroundBrush}"
+                                                         Checked="PanelLayout_Changed"/>
+                                            <RadioButton x:Name="NowPlayingLeftRadio"
+                                                         Content="{DynamicResource LngLeft}"
+                                                         GroupName="TrackPanel"
+                                                         Margin="0,0,0,10"
+                                                         Foreground="{DynamicResource ForegroundBrush}"
+                                                         Checked="PanelLayout_Changed"/>
+                                        </StackPanel>
+                                    </GroupBox>
+                                    <GroupBox Header="{DynamicResource LngInfoTrackPanelIsVisible}"
+                                              Margin="0,0,0,10"
+                                              Foreground="{DynamicResource ForegroundBrush}">
+                                        <StackPanel Margin="10">
+                                            <RadioButton x:Name="NowPlayingPanelVisible"
+                                                         Content="{DynamicResource LngVisible}"
+                                                         GroupName="TrackPanelVisible"
+                                                         Margin="0,0,0,10"
+                                                         Foreground="{DynamicResource ForegroundBrush}"
+                                                         Checked="NowPlayingPanelVisbile_Changed"/>
+                                            <RadioButton x:Name="NowPlayingPanelHidden"
+                                                         Content="{DynamicResource LngCollapsed}"
+                                                         GroupName="TrackPanelVisible"
+                                                         Margin="0,0,0,10"
+                                                         Foreground="{DynamicResource ForegroundBrush}"
+                                                         Checked="NowPlayingPanelVisbile_Changed"/>
+                                        </StackPanel>
+                                    </GroupBox>
+                                </StackPanel>
+                            </GroupBox>
+                            <GroupBox Header="{DynamicResource LngTrackGridColumns}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <CheckBox x:Name="ShowTrackNubmerColumnCheckBox"
+                                              Content="{DynamicResource LngTrackNumberColumn}"
+                                              Margin="0,0,0,10"
+                                              Foreground="{DynamicResource ForegroundBrush}"
+                                              Checked="TrackColumnVisibility_Changed"
+                                              Unchecked="TrackColumnVisibility_Changed"/>
+                                    <CheckBox x:Name="ShowTrackCoverColumnCheckBox"
+                                              Content="{DynamicResource LngTrackCoverColumn}"
+                                              Margin="0,0,0,10"
+                                              Foreground="{DynamicResource ForegroundBrush}"
+                                              Checked="TrackColumnVisibility_Changed"
+                                              Unchecked="TrackColumnVisibility_Changed"/>
+                                    <CheckBox x:Name="ShowTrackTitleColumnCheckBox"
+                                              Content="{DynamicResource LngTrackTitleColumn}"
+                                              Margin="0,0,0,10"
+                                              Foreground="{DynamicResource ForegroundBrush}"
+                                              Checked="TrackColumnVisibility_Changed"
+                                              Unchecked="TrackColumnVisibility_Changed"/>
+                                    <CheckBox x:Name="ShowTrackArtistColumnCheckBox"
+                                              Content="{DynamicResource LngTrackArtistColumn}"
+                                              Margin="0,0,0,10"
+                                              Foreground="{DynamicResource ForegroundBrush}"
+                                              Checked="TrackColumnVisibility_Changed"
+                                              Unchecked="TrackColumnVisibility_Changed"/>
+                                    <CheckBox x:Name="ShowTrackAlbumColumnCheckBox"
+                                              Content="{DynamicResource LngTrackAlbumColumn}"
+                                              Margin="0,0,0,10"
+                                              Foreground="{DynamicResource ForegroundBrush}"
+                                              Checked="TrackColumnVisibility_Changed"
+                                              Unchecked="TrackColumnVisibility_Changed"/>
+                                    <CheckBox x:Name="ShowTrackDurationColumnCheckBox"
+                                              Content="{DynamicResource LngTrackDurationColumn}"
+                                              Margin="0,0,0,10"
+                                              Foreground="{DynamicResource ForegroundBrush}"
+                                              Checked="TrackColumnVisibility_Changed"
+                                              Unchecked="TrackColumnVisibility_Changed"/>
+                                    <CheckBox x:Name="ShowTrackBitrateColumnCheckBox"
+                                              Content="{DynamicResource LngTrackBitrateColumn}"
+                                              Margin="0,0,0,10"
+                                              Foreground="{DynamicResource ForegroundBrush}"
+                                              Checked="TrackColumnVisibility_Changed"
+                                              Unchecked="TrackColumnVisibility_Changed"/>
+                                    <CheckBox x:Name="ShowTrackGenreColumnCheckBox"
+                                              Content="{DynamicResource LngTrackGenreColumn}"
+                                              Margin="0,0,0,10"
+                                              Foreground="{DynamicResource ForegroundBrush}"
+                                              Checked="TrackColumnVisibility_Changed"
+                                              Unchecked="TrackColumnVisibility_Changed"/>
+                                    <CheckBox x:Name="ShowTrackDateColumnCheckBox"
+                                              Content="{DynamicResource LngTrackDateColumn}"
+                                              Foreground="{DynamicResource ForegroundBrush}"
+                                              Checked="TrackColumnVisibility_Changed"
+                                              Unchecked="TrackColumnVisibility_Changed"/>
+                                </StackPanel>
+                            </GroupBox>
 
-                                <Separator Margin="0,10"
-                                           Background="{DynamicResource BorderBrush}"/>
+                            <GroupBox Header="{DynamicResource LngLanguage}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <RadioButton x:Name="LanguageRuRadio"
+                                                 Content="{DynamicResource LngLanguageRussian}"
+                                                 GroupName="Language"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Margin="0,0,0,10"
+                                                 Checked="LanguageRadio_Checked"/>
+                                    <RadioButton x:Name="LanguageEnRadio"
+                                                 Content="{DynamicResource LngLanguageEnglish}"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Margin="0,0,0,10"
+                                                 GroupName="Language"
+                                                 Checked="LanguageRadio_Checked"/>
+                                    <RadioButton x:Name="CustomLanguageRadio"
+                                                 Content="{DynamicResource LngCustomLanguage}"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Margin="0,0,0,10"
+                                                 GroupName="Language"
+                                                 Checked="LanguageRadio_Checked"/>
+                                    <GroupBox Header="{DynamicResource LngCustomLanguages}"
+                                              Margin="0,5,0,0"
+                                              Foreground="{DynamicResource ForegroundBrush}">
+                                        <Grid Margin="10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
 
-                                <TextBlock Text="{DynamicResource LngGradientStartHex}"
-                                           Foreground="{DynamicResource ForegroundBrush}"
-                                           Margin="0,0,0,5"/>
-                                <TextBox x:Name="SpectrumGradientStartColorTextBox"
-                                         Width="200"
-                                         HorizontalAlignment="Left"
-                                         TextChanged="SpectrumGradientTextBox_TextChanged"
-                                         Foreground="{DynamicResource ForegroundBrush}"
-                                         Background="{DynamicResource TertiaryBackgroundBrush}"
-                                         BorderBrush="{DynamicResource BorderBrush}"/>
+                                            <ComboBox x:Name="CustomLanguagesComboBox"
+                                                      Grid.Column="0"
+                                                      Margin="0,0,10,0"
+                                                      Height="25"
+                                                      VerticalContentAlignment="Center"
+                                                      SelectionChanged="CustomLanguagesComboBox_SelectionChanged">
+                                                <ComboBox.ItemContainerStyle>
+                                                    <Style TargetType="ComboBoxItem"
+                                                           BasedOn="{StaticResource ModernPlayerComboBox}"/>
+                                                </ComboBox.ItemContainerStyle>
+                                            </ComboBox>
 
-                                <TextBlock Text="{DynamicResource LngGradientEndHex}"
-                                           Foreground="{DynamicResource ForegroundBrush}"
-                                           Margin="0,10,0,5"/>
-                                <TextBox x:Name="SpectrumGradientEndColorTextBox"
-                                         Width="200"
-                                         HorizontalAlignment="Left"
-                                         TextChanged="SpectrumGradientTextBox_TextChanged"
-                                         Foreground="{DynamicResource ForegroundBrush}"
-                                         Background="{DynamicResource TertiaryBackgroundBrush}"
-                                         BorderBrush="{DynamicResource BorderBrush}"/>
+                                            <Button x:Name="AddLanguageButton"
+                                                    Grid.Column="1"
+                                                    Style="{StaticResource ModernPlayerButton}"
+                                                    Content="{DynamicResource LngAddLanguage}"
+                                                    Padding="10,0"
+                                                    Height="25"
+                                                    Click="AddLanguageButton_Click"/>
+                                        </Grid>
+                                    </GroupBox>
+                                </StackPanel>
+                            </GroupBox>
+                            <GroupBox Header="{DynamicResource LngAccentFont}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <Button Style="{StaticResource ModernPlayerButton}"
+                                            x:Name="ReplaceFont"
+                                            Margin="0,0,0,10"
+                                            Padding="10,0"
+                                            Width="Auto"
+                                            Height="25"
+                                            HorizontalAlignment="Left"
+                                            Content="{DynamicResource LngReplaceFont}"
+                                            Click="ReplaceFont_Click"/>
+                                    <StackPanel x:Name="FontRadioPanel"/>
+                                </StackPanel>
+                            </GroupBox>
 
-                                <Separator Margin="0,10"
-                                           Background="{DynamicResource BorderBrush}"/>
+                        </StackPanel>
+                    </GroupBox>
 
-                                <!-- <RadioButton x:Name="GradientHeightBasedRadio"
+                    <GroupBox x:Name="GraphicsSettingsSection"
+                              Grid.Row="2"
+                              Header="{DynamicResource LngGraphics}"
+                              Margin="0,0,0,20"
+                              Visibility="Collapsed"
+                              Foreground="{DynamicResource ForegroundBrush}">
+                        <StackPanel Margin="10">
+
+                            <!-- Спектр -->
+                            <GroupBox Header="{DynamicResource LngSpectrum}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <RadioButton x:Name="VisualizerEnabled"
+                                                 Content="{DynamicResource LngVisualizerEnabled}"
+                                                 GroupName="VisualizerOnOff"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="VisualizerToggle_Changed"/>
+                                    <RadioButton x:Name="VisualizerDisabled"
+                                                 Content="{DynamicResource LngVisualizerDisabled}"
+                                                 GroupName="VisualizerOnOff"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="VisualizerToggle_Changed"/>
+
+                                    <Separator Margin="0,10"
+                                               Background="{DynamicResource BorderBrush}"/>
+                                    <TextBlock Text="{DynamicResource LngSpectrumType}"
+                                               Foreground="{DynamicResource ForegroundBrush}"
+                                               Margin="0,0,0,10"/>
+                                    <RadioButton x:Name="SpectrumBarsRadio"
+                                                 Content="{DynamicResource LngSpectrumTypeBars}"
+                                                 GroupName="SpectrumType"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="SpectrumType_Checked"/>
+                                    <RadioButton x:Name="SpectrumLineRadio"
+                                                 Content="{DynamicResource LngSpectrumTypeLine}"
+                                                 GroupName="SpectrumType"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="SpectrumType_Checked"/>
+                                    <RadioButton x:Name="SpectrumCenteredBarsRadio"
+                                                 Content="{DynamicResource LngSpectrumCenteredBars}"
+                                                 GroupName="SpectrumType"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="SpectrumType_Checked"/>
+                                    <Separator Margin="0,0,0,10"
+                                               Background="{DynamicResource BorderBrush}"/>
+                                    <TextBlock Text="{DynamicResource LngSpectrumColumns}"
+                                               Foreground="{DynamicResource ForegroundBrush}"
+                                               Margin="0,0,0,5"/>
+                                    <DockPanel LastChildFill="True">
+                                        <TextBlock x:Name="SpectrumColumnsValueText"
+                                                   DockPanel.Dock="Right"
+                                                   Width="40"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource ForegroundBrush}"/>
+                                        <Slider x:Name="SpectrumColumnsSlider"
+                                                Value="64"
+                                                Minimum="16"
+                                                Maximum="256"
+                                                TickFrequency="16"
+                                                IsSnapToTickEnabled="True"
+                                                ValueChanged="SpectrumColumnsSlider_ValueChanged"/>
+                                    </DockPanel>
+                                </StackPanel>
+                            </GroupBox>
+                            <GroupBox Header="{DynamicResource LngGradientSpectrum}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <RadioButton x:Name="GradientEnabled"
+                                                 Content="{DynamicResource LngGradientEnabledSpectrum}"
+                                                 GroupName="GradientOnOff"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="GradientToggle_Changed"/>
+                                    <RadioButton x:Name="GradientDisabled"
+                                                 Content="{DynamicResource LngGradientDisabledSpectrum}"
+                                                 GroupName="GradientOnOff"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="GradientToggle_Changed"/>
+
+                                    <Separator Margin="0,10"
+                                               Background="{DynamicResource BorderBrush}"/>
+
+                                    <TextBlock Text="{DynamicResource LngGradientStartHex}"
+                                               Foreground="{DynamicResource ForegroundBrush}"
+                                               Margin="0,0,0,5"/>
+                                    <TextBox x:Name="SpectrumGradientStartColorTextBox"
+                                             Width="200"
+                                             HorizontalAlignment="Left"
+                                             TextChanged="SpectrumGradientTextBox_TextChanged"
+                                             Foreground="{DynamicResource ForegroundBrush}"
+                                             Background="{DynamicResource TertiaryBackgroundBrush}"
+                                             BorderBrush="{DynamicResource BorderBrush}"/>
+
+                                    <TextBlock Text="{DynamicResource LngGradientEndHex}"
+                                               Foreground="{DynamicResource ForegroundBrush}"
+                                               Margin="0,10,0,5"/>
+                                    <TextBox x:Name="SpectrumGradientEndColorTextBox"
+                                             Width="200"
+                                             HorizontalAlignment="Left"
+                                             TextChanged="SpectrumGradientTextBox_TextChanged"
+                                             Foreground="{DynamicResource ForegroundBrush}"
+                                             Background="{DynamicResource TertiaryBackgroundBrush}"
+                                             BorderBrush="{DynamicResource BorderBrush}"/>
+
+                                    <Separator Margin="0,10"
+                                               Background="{DynamicResource BorderBrush}"/>
+
+                                    <!-- <RadioButton x:Name="GradientHeightBasedRadio"
                                              Content="{DynamicResource LngGradientTypeHeightBased}"
                                              GroupName="SpectrumGradientType"
                                              Margin="0,0,0,8"
@@ -563,483 +585,566 @@
                                              Margin="0,0,0,8"
                                              Foreground="{DynamicResource ForegroundBrush}"
                                              Checked="GradientType_Checked"/> -->
-                                <!-- <RadioButton x:Name="GradientHorizontalRadio"
+                                    <!-- <RadioButton x:Name="GradientHorizontalRadio"
                                              Content="{DynamicResource LngGradientTypeHorizontal}"
                                              GroupName="SpectrumGradientType"
                                              Foreground="{DynamicResource ForegroundBrush}"
                                              Checked="GradientType_Checked"/> -->
-                            </StackPanel>
-                        </GroupBox>
+                                </StackPanel>
+                            </GroupBox>
 
 
 
-                        <GroupBox Header="{DynamicResource LngFormatLibrary}"
-                                  Margin="0,0,0,10"
-                                  Foreground="{DynamicResource ForegroundBrush}">
-                            <StackPanel Margin="10">
-                                <RadioButton x:Name="DefaultModeRadio"
-                                             Content="{DynamicResource LngDefaultMode}"
-                                             GroupName="Format"
-                                             Margin="0,0,0,10"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="Format_Checked"/>
-                                <RadioButton x:Name="CompactModeRadio"
-                                             Content="{DynamicResource LngCompactMode}"
-                                             GroupName="Format"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="Format_Checked"/>
-                            </StackPanel>
-                        </GroupBox>
+                            <GroupBox Header="{DynamicResource LngFormatLibrary}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <RadioButton x:Name="DefaultModeRadio"
+                                                 Content="{DynamicResource LngDefaultMode}"
+                                                 GroupName="Format"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="Format_Checked"/>
+                                    <RadioButton x:Name="CompactModeRadio"
+                                                 Content="{DynamicResource LngCompactMode}"
+                                                 GroupName="Format"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="Format_Checked"/>
+                                </StackPanel>
+                            </GroupBox>
 
-                        <GroupBox Header="{DynamicResource LngBG}"
-                                  Margin="0,0,0,10"
-                                  Foreground="{DynamicResource ForegroundBrush}">
-                            <StackPanel Margin="10">
-                                <RadioButton x:Name="NotUseCustomBGradio"
-                                             Content="{DynamicResource LngUseDefaultBG}"
-                                             GroupName="BackgroundGroup"
-                                             Margin="0,0,0,10"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="CheckUseCustomBG"/>
-                                <RadioButton x:Name="UseCustomBGradio"
-                                             Content="{DynamicResource LngUseCustomBG}"
-                                             GroupName="BackgroundGroup"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="CheckUseCustomBG"/>
-                            </StackPanel>
-                        </GroupBox>
-                        <GroupBox Header="{DynamicResource LngBGUpDown}"
-                                  Margin="0,0,0,10"
-                                  Foreground="{DynamicResource ForegroundBrush}">
-                            <StackPanel Margin="10">
-                                <RadioButton x:Name="NotUseCustomBGUpDownradio"
-                                             Content="{DynamicResource LngUseDefaultBG}"
-                                             GroupName="BackgroundUpDownGroup"
-                                             Margin="0,0,0,10"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="CheckUseCustomBGUpDown"/>
-                                <RadioButton x:Name="UseCustomBGUpDownradio"
-                                             Content="{DynamicResource LngUseCustomBG}"
-                                             GroupName="BackgroundUpDownGroup"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="CheckUseCustomBGUpDown"/>
-                            </StackPanel>
-                        </GroupBox>
+                            <GroupBox Header="{DynamicResource LngBG}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <RadioButton x:Name="NotUseCustomBGradio"
+                                                 Content="{DynamicResource LngUseDefaultBG}"
+                                                 GroupName="BackgroundGroup"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="CheckUseCustomBG"/>
+                                    <RadioButton x:Name="UseCustomBGradio"
+                                                 Content="{DynamicResource LngUseCustomBG}"
+                                                 GroupName="BackgroundGroup"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="CheckUseCustomBG"/>
+                                    <Button Style="{StaticResource ModernPlayerButton}"
+                                            x:Name="ReplaceBG"
+                                            Margin="0,0,0,10"
+                                            Padding="10,0"
+                                            Width="Auto"
+                                            Height="25"
+                                            HorizontalAlignment="Left"
+                                            Content="{DynamicResource LngReplaceBG}"
+                                            Click="ReplaceBG_Click"/>
+                                </StackPanel>
+                            </GroupBox>
+                            <GroupBox Header="{DynamicResource LngBGUpDown}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <RadioButton x:Name="NotUseCustomBGUpDownradio"
+                                                 Content="{DynamicResource LngUseDefaultBG}"
+                                                 GroupName="BackgroundUpDownGroup"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="CheckUseCustomBGUpDown"/>
+                                    <RadioButton x:Name="UseCustomBGUpDownradio"
+                                                 Content="{DynamicResource LngUseCustomBG}"
+                                                 GroupName="BackgroundUpDownGroup"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="CheckUseCustomBGUpDown"/>
+                                    <Button Style="{StaticResource ModernPlayerButton}"
+                                            x:Name="ReplaceBGUpDown"
+                                            Margin="0,0,0,10"
+                                            Padding="10,0"
+                                            Width="Auto"
+                                            Height="25"
+                                            HorizontalAlignment="Left"
+                                            Content="{DynamicResource LngReplaceBGUpDown}"
+                                            Click="ReplaceBGUpDown_Click"/>
+                                </StackPanel>
+                            </GroupBox>
 
-                        <GroupBox Header="{DynamicResource LngDopolnitelno}"
-                                  Margin="0,0,0,0"
-                                  Foreground="{DynamicResource ForegroundBrush}">
-                            <StackPanel Margin="10">
-                                <RadioButton x:Name="AdaptiveGradientsRadio"
-                                             Content="{DynamicResource LngAdaptiveGradients}"
-                                             GroupName="AdaptiveGradients"
-                                             Margin="0,0,0,10"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="AdaptiveGradients_Checked"/>
-                                <RadioButton x:Name="StaticGradientsRadio"
-                                             Content="{DynamicResource LngStaticGradients}"
-                                             GroupName="AdaptiveGradients"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="AdaptiveGradients_Checked"/>
-                            </StackPanel>
-                        </GroupBox>
+                            <GroupBox Header="{DynamicResource LngDopolnitelno}"
+                                      Margin="0,0,0,0"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <RadioButton x:Name="AdaptiveGradientsRadio"
+                                                 Content="{DynamicResource LngAdaptiveGradients}"
+                                                 GroupName="AdaptiveGradients"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="AdaptiveGradients_Checked"/>
+                                    <RadioButton x:Name="StaticGradientsRadio"
+                                                 Content="{DynamicResource LngStaticGradients}"
+                                                 GroupName="AdaptiveGradients"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="AdaptiveGradients_Checked"/>
+                                </StackPanel>
+                            </GroupBox>
 
-                    </StackPanel>
-                </GroupBox>
+                        </StackPanel>
+                    </GroupBox>
 
-                <GroupBox x:Name="SystemSettingsSection"
-                          Grid.Row="3"
-                          Header="{DynamicResource LngSystem}"
-                          Margin="0,0,0,20"
-                          Visibility="Collapsed"
-                          Foreground="{DynamicResource ForegroundBrush}">
-                    <StackPanel Margin="10">
+                    <GroupBox x:Name="SystemSettingsSection"
+                              Grid.Row="3"
+                              Header="{DynamicResource LngSystem}"
+                              Margin="0,0,0,20"
+                              Visibility="Collapsed"
+                              Foreground="{DynamicResource ForegroundBrush}">
+                        <StackPanel Margin="10">
 
-                        <!-- Действие при закрытии -->
-                        <GroupBox Header="{DynamicResource LngSystemSettings}"
-                                  Margin="0,0,0,10"
-                                  Foreground="{DynamicResource ForegroundBrush}">
-                            <StackPanel Margin="10">
-                                <RadioButton x:Name="CloseAppRadio"
-                                             Content="{DynamicResource LngCloseApp}"
-                                             GroupName="CloseAction"
-                                             Margin="0,0,0,10"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="CloseAction_Checked"/>
-                                <RadioButton x:Name="CloseToTrayRadio"
-                                             Content="{DynamicResource LngCloseToTrayApp}"
-                                             GroupName="CloseAction"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="CloseAction_Checked"/>
-                            </StackPanel>
-                        </GroupBox>
+                            <GroupBox Header="{DynamicResource LngSystemSettings}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <RadioButton x:Name="CloseAppRadio"
+                                                 Content="{DynamicResource LngCloseApp}"
+                                                 GroupName="CloseAction"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="CloseAction_Checked"/>
+                                    <RadioButton x:Name="CloseToTrayRadio"
+                                                 Content="{DynamicResource LngCloseToTrayApp}"
+                                                 GroupName="CloseAction"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="CloseAction_Checked"/>
+                                </StackPanel>
+                            </GroupBox>
 
-                        <GroupBox Header="{DynamicResource LngAutoLauch}"
-                                  Margin="0,0,0,10"
-                                  Foreground="{DynamicResource ForegroundBrush}">
-                            <StackPanel Margin="10">
-                                <RadioButton x:Name="AutoLaunchEnabled"
-                                             Content="{DynamicResource LngAutoLaunchOn}"
-                                             GroupName="AutoLaunch"
-                                             Margin="0,0,0,10"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="CheckAutoLaunch"/>
-                                <RadioButton x:Name="AutoLaunchDisabled"
-                                             Content="{DynamicResource LngAutoLaunchOff}"
-                                             GroupName="AutoLaunch"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="CheckAutoLaunch"/>
-                            </StackPanel>
-                        </GroupBox>
+                            <GroupBox Header="{DynamicResource LngAutoLauch}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <RadioButton x:Name="AutoLaunchEnabled"
+                                                 Content="{DynamicResource LngAutoLaunchOn}"
+                                                 GroupName="AutoLaunch"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="CheckAutoLaunch"/>
+                                    <RadioButton x:Name="AutoLaunchDisabled"
+                                                 Content="{DynamicResource LngAutoLaunchOff}"
+                                                 GroupName="AutoLaunch"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="CheckAutoLaunch"/>
+                                </StackPanel>
+                            </GroupBox>
 
-                        <GroupBox Header="{DynamicResource LngCoverCache}"
-                                  Margin="0,0,0,10"
-                                  Foreground="{DynamicResource ForegroundBrush}">
-                            <StackPanel Margin="10">
-                                <RadioButton x:Name="UseCoverCache"
-                                             Content="{DynamicResource LngEnableCoverCache}"
-                                             GroupName="CoverCache"
-                                             Margin="0,0,0,10"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="CheckUseCoverCache"/>
-                                <RadioButton x:Name="NotUseCoverCache"
-                                             Content="{DynamicResource LngDisableCoverCache}"
-                                             GroupName="CoverCache"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="CheckUseCoverCache"/>
-                            </StackPanel>
-                        </GroupBox>
+                            <GroupBox Header="{DynamicResource LngCoverCache}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <RadioButton x:Name="UseCoverCache"
+                                                 Content="{DynamicResource LngEnableCoverCache}"
+                                                 GroupName="CoverCache"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="CheckUseCoverCache"/>
+                                    <RadioButton x:Name="NotUseCoverCache"
+                                                 Content="{DynamicResource LngDisableCoverCache}"
+                                                 GroupName="CoverCache"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="CheckUseCoverCache"/>
+                                </StackPanel>
+                            </GroupBox>
 
 
-                        <GroupBox Header="{DynamicResource LngConsole}"
-                                  Margin="0,0,0,10"
-                                  Foreground="{DynamicResource ForegroundBrush}">
-                            <StackPanel Margin="10">
-                                <RadioButton x:Name="EnabledConsole"
-                                             Content="{DynamicResource LngVisualizerEnabled}"
-                                             Margin="0,0,0,10"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="CheckUseConsole"/>
-                                <RadioButton x:Name="DisabledConsole"
-                                             Content="{DynamicResource LngVisualizerDisabled}"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="CheckUseConsole"/>
-                            </StackPanel>
-                        </GroupBox>
-                        <GroupBox Header="{DynamicResource LngDiscordRpc}"
-                                  ToolTip="{DynamicResource LngWhatIsDiscordRpc}"
-                                  Margin="0,0,0,10"
-                                  Foreground="{DynamicResource ForegroundBrush}">
-                            <StackPanel Margin="10">
-                                <RadioButton x:Name="EnabledDiscordRpc"
-                                             Content="{DynamicResource LngVisualizerEnabled}"
-                                             Margin="0,0,0,10"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="CheckDiscordRpc"/>
-                                <RadioButton x:Name="DisabledDiscordRpc"
-                                             Content="{DynamicResource LngVisualizerDisabled}"
-                                             Foreground="{DynamicResource ForegroundBrush}"
-                                             Checked="CheckDiscordRpc"/>
-                            </StackPanel>
-                        </GroupBox>
+                            <GroupBox Header="{DynamicResource LngConsole}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <RadioButton x:Name="EnabledConsole"
+                                                 Content="{DynamicResource LngVisualizerEnabled}"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="CheckUseConsole"/>
+                                    <RadioButton x:Name="DisabledConsole"
+                                                 Content="{DynamicResource LngVisualizerDisabled}"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="CheckUseConsole"/>
+                                </StackPanel>
+                            </GroupBox>
+                            <GroupBox Header="{DynamicResource LngDiscordRpc}"
+                                      ToolTip="{DynamicResource LngWhatIsDiscordRpc}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <RadioButton x:Name="EnabledDiscordRpc"
+                                                 Content="{DynamicResource LngVisualizerEnabled}"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="CheckDiscordRpc"/>
+                                    <RadioButton x:Name="DisabledDiscordRpc"
+                                                 Content="{DynamicResource LngVisualizerDisabled}"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="CheckDiscordRpc"/>
+                                </StackPanel>
+                            </GroupBox>
+                            <GroupBox Header="{DynamicResource LngSystemMediaControls}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <RadioButton x:Name="EnableSystemMediaControlsRadioButton"
+                                                 Content="{DynamicResource LngVisualizerEnabled}"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="SystemMediaControls_Changed"/>
+                                    <RadioButton x:Name="DisabledSystemMediaControlsRadioButton"
+                                                 Content="{DynamicResource LngVisualizerDisabled}"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="SystemMediaControls_Changed"/>
+                                </StackPanel>
+                            </GroupBox>
 
-                        <GroupBox Header="{DynamicResource LngSystem}"
-                                  Margin="0,0,0,0"
-                                  Foreground="{DynamicResource ForegroundBrush}">
-                            <StackPanel Margin="10"
-                                        HorizontalAlignment="Left">
-                                <Button Style="{StaticResource ModernPlayerButton}"
-                                        x:Name="DatabaseLocation"
-                                        Margin="0,0,0,10"
-                                        Width="Auto"
-                                        Height="30"
-                                        Content="{DynamicResource LngOpenDataBase}"
-                                        Click="OpenDatabaseLocation_Click"/>
+                            <GroupBox Header="{DynamicResource LngIcon}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <Button Style="{StaticResource ModernPlayerButton}"
+                                            x:Name="ReplaceIconTray"
+                                            Margin="0,0,0,10"
+                                            Padding="10,0"
+                                            Width="Auto"
+                                            Height="25"
+                                            HorizontalAlignment="Left"
+                                            Content="{DynamicResource LngReplaceIconTray}"
+                                            Click="ReplaceIconTray_Click"/>
+                                    <RadioButton x:Name="ShowAlways"
+                                                 Content="{DynamicResource LngShowAlways}"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="CheckVisibilityIcon"/>
+                                    <RadioButton x:Name="ShowOnlyWhenHide"
+                                                 Content="{DynamicResource LngShowOnlyWhenHide}"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="CheckVisibilityIcon"/>
+                                    <CheckBox x:Name="ShowOpenQAMP"
+                                              Content="{DynamicResource LngOpenQAMP}"
+                                              Margin="0,0,0,10"
+                                              Foreground="{DynamicResource ForegroundBrush}"
+                                              Checked="AppTrayColumnVisibility_Changed"
+                                              Unchecked="AppTrayColumnVisibility_Changed"/>
+                                    <CheckBox x:Name="ShowTogglePlayPause"
+                                              Content="{DynamicResource LngToggePlayPause}"
+                                              Margin="0,0,0,10"
+                                              Foreground="{DynamicResource ForegroundBrush}"
+                                              Checked="AppTrayColumnVisibility_Changed"
+                                              Unchecked="AppTrayColumnVisibility_Changed"/>
+                                    <CheckBox x:Name="ShowNext"
+                                              Content="{DynamicResource LngNextTrackInTray}"
+                                              Margin="0,0,0,10"
+                                              Foreground="{DynamicResource ForegroundBrush}"
+                                              Checked="AppTrayColumnVisibility_Changed"
+                                              Unchecked="AppTrayColumnVisibility_Changed"/>
+                                    <CheckBox x:Name="ShowPrev"
+                                              Content="{DynamicResource LngPreviousTrackInTray}"
+                                              Margin="0,0,0,10"
+                                              Foreground="{DynamicResource ForegroundBrush}"
+                                              Checked="AppTrayColumnVisibility_Changed"
+                                              Unchecked="AppTrayColumnVisibility_Changed"/>
+                                    <CheckBox x:Name="ShowShuffle"
+                                              Content="{DynamicResource LngShuffleInTray}"
+                                              Margin="0,0,0,10"
+                                              Foreground="{DynamicResource ForegroundBrush}"
+                                              Checked="AppTrayColumnVisibility_Changed"
+                                              Unchecked="AppTrayColumnVisibility_Changed"/>
+                                    <CheckBox x:Name="ShowShowTrackInfo"
+                                              Content="{DynamicResource LngShowTrackInfoInTray}"
+                                              Margin="0,0,0,10"
+                                              Foreground="{DynamicResource ForegroundBrush}"
+                                              Checked="AppTrayColumnVisibility_Changed"
+                                              Unchecked="AppTrayColumnVisibility_Changed"/>
+                                </StackPanel>
 
-                                <Button Style="{StaticResource ModernPlayerButton}"
-                                        x:Name="AppLocation"
-                                        Margin="0,0,0,10"
-                                        Width="Auto"
-                                        Height="30"
-                                        Content="{DynamicResource LngOpenAppLocation}"
-                                        Click="OpenAppLocation_Click"/>
+                            </GroupBox>
 
-                                <Button Style="{StaticResource ModernPlayerButton}"
-                                        x:Name="ReplaceBG"
-                                        Margin="0,0,0,10"
-                                        Width="Auto"
-                                        Height="30"
-                                        Content="{DynamicResource LngReplaceBG}"
-                                        Click="ReplaceBG_Click"/>
-                                <Button Style="{StaticResource ModernPlayerButton}"
-                                        x:Name="ReplaceBGUpDown"
-                                        Margin="0,0,0,10"
-                                        Width="Auto"
-                                        Height="30"
-                                        Content="{DynamicResource LngReplaceBGUpDown}"
-                                        Click="ReplaceBGUpDown_Click"/>
-                                <Button Style="{StaticResource ModernPlayerButton}"
-                                        x:Name="ReplaceFont"
-                                        Margin="0,0,0,10"
-                                        Width="Auto"
-                                        Height="30"
-                                        Content="{DynamicResource LngReplaceFont}"
-                                        Click="ReplaceFont_Click"/>
-                            </StackPanel>
-                        </GroupBox>
+                            <GroupBox Header="{DynamicResource LngSystem}"
+                                      Margin="0,0,0,0"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10"
+                                            HorizontalAlignment="Left">
 
-                    </StackPanel>
-                </GroupBox>
+                                    <Button Style="{StaticResource ModernPlayerButton}"
+                                            x:Name="DatabaseLocation"
+                                            Margin="0,0,0,10"
+                                            Width="Auto"
+                                            Height="30"
+                                            Content="{DynamicResource LngOpenDataBase}"
+                                            Click="OpenDatabaseLocation_Click"/>
 
-                <GroupBox x:Name="HotKeysSettingsSection"
-                          Grid.Row="4"
-                          Header="{DynamicResource LngHotKeys}"
-                          Margin="0,0,0,20"
-                          Visibility="Collapsed"
-                          Foreground="{DynamicResource ForegroundBrush}">
-                    <Grid Margin="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="2*"/>
-                            <ColumnDefinition Width="3*"/>
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
+                                    <Button Style="{StaticResource ModernPlayerButton}"
+                                            x:Name="AppLocation"
+                                            Margin="0,0,0,10"
+                                            Width="Auto"
+                                            Height="30"
+                                            Content="{DynamicResource LngOpenAppLocation}"
+                                            Click="OpenAppLocation_Click"/>
 
-                        <TextBlock Grid.Row="0"
-                                   Grid.Column="0"
-                                   Text="{DynamicResource LngPlayPause}"
-                                   VerticalAlignment="Center"
-                                   Margin="0,5"
-                                   Foreground="{DynamicResource ForegroundBrush}"/>
-                        <TextBox Grid.Row="0"
-                                 Grid.Column="1"
-                                 x:Name="TbKeyPlayPause"
-                                 Width="200"
-                                 HorizontalAlignment="Left"
-                                 Margin="0,5"
-                                 IsReadOnly="True"
-                                 IsUndoEnabled="False"
-                                 PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
-                                 Foreground="{DynamicResource ForegroundBrush}"
-                                 Background="{DynamicResource TertiaryBackgroundBrush}"
-                                 BorderBrush="{DynamicResource BorderBrush}"/>
+                                    <Button Style="{StaticResource ModernPlayerButton}"
+                                            x:Name="ResetAllSettings"
+                                            Margin="0,0,0,10"
+                                            Width="Auto"
+                                            Height="30"
+                                            Content="{DynamicResource LngResetAllSettings}"
+                                            Click="ResetAllSettings_Click"/>
 
-                        <TextBlock Grid.Row="1"
-                                   Grid.Column="0"
-                                   Text="{DynamicResource LngNext}"
-                                   VerticalAlignment="Center"
-                                   Margin="0,5"
-                                   Foreground="{DynamicResource ForegroundBrush}"/>
-                        <TextBox Grid.Row="1"
-                                 Grid.Column="1"
-                                 x:Name="TbKeyNextTrack"
-                                 Width="200"
-                                 HorizontalAlignment="Left"
-                                 Margin="0,5"
-                                 IsReadOnly="True"
-                                 PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
-                                 Foreground="{DynamicResource ForegroundBrush}"
-                                 Background="{DynamicResource TertiaryBackgroundBrush}"
-                                 BorderBrush="{DynamicResource BorderBrush}"/>
+                                </StackPanel>
+                            </GroupBox>
+                        </StackPanel>
+                    </GroupBox>
 
-                        <TextBlock Grid.Row="2"
-                                   Grid.Column="0"
-                                   Text="{DynamicResource LngPrev}"
-                                   VerticalAlignment="Center"
-                                   Margin="0,5"
-                                   Foreground="{DynamicResource ForegroundBrush}"/>
-                        <TextBox Grid.Row="2"
-                                 Grid.Column="1"
-                                 x:Name="TbKeyPrevTrack"
-                                 Width="200"
-                                 HorizontalAlignment="Left"
-                                 Margin="0,5"
-                                 IsReadOnly="True"
-                                 PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
-                                 Foreground="{DynamicResource ForegroundBrush}"
-                                 Background="{DynamicResource TertiaryBackgroundBrush}"
-                                 BorderBrush="{DynamicResource BorderBrush}"/>
+                    <GroupBox x:Name="HotKeysSettingsSection"
+                              Grid.Row="4"
+                              Header="{DynamicResource LngHotKeys}"
+                              Margin="0,0,0,20"
+                              Visibility="Collapsed"
+                              Foreground="{DynamicResource ForegroundBrush}">
+                        <Grid Margin="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*"/>
+                                <ColumnDefinition Width="3*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
 
-                        <TextBlock Grid.Row="3"
-                                   Grid.Column="0"
-                                   Text="{DynamicResource LngViewLyrics}"
-                                   VerticalAlignment="Center"
-                                   Margin="0,5"
-                                   Foreground="{DynamicResource ForegroundBrush}"/>
-                        <TextBox Grid.Row="3"
-                                 Grid.Column="1"
-                                 x:Name="TbLyricsMode"
-                                 Width="200"
-                                 HorizontalAlignment="Left"
-                                 Margin="0,5"
-                                 IsReadOnly="True"
-                                 PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
-                                 Foreground="{DynamicResource ForegroundBrush}"
-                                 Background="{DynamicResource TertiaryBackgroundBrush}"
-                                 BorderBrush="{DynamicResource BorderBrush}"/>
+                            <TextBlock Grid.Row="0"
+                                       Grid.Column="0"
+                                       Text="{DynamicResource LngPlayPause}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,5"
+                                       Foreground="{DynamicResource ForegroundBrush}"/>
+                            <TextBox Grid.Row="0"
+                                     Grid.Column="1"
+                                     x:Name="TbKeyPlayPause"
+                                     Width="200"
+                                     HorizontalAlignment="Left"
+                                     Margin="0,5"
+                                     IsReadOnly="True"
+                                     IsUndoEnabled="False"
+                                     PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
+                                     Foreground="{DynamicResource ForegroundBrush}"
+                                     Background="{DynamicResource TertiaryBackgroundBrush}"
+                                     BorderBrush="{DynamicResource BorderBrush}"/>
 
-                        <TextBlock Grid.Row="4"
-                                   Grid.Column="0"
-                                   Text="{DynamicResource LngFavorite}"
-                                   VerticalAlignment="Center"
-                                   Margin="0,5"
-                                   Foreground="{DynamicResource ForegroundBrush}"/>
-                        <TextBox Grid.Row="4"
-                                 Grid.Column="1"
-                                 x:Name="TbFavoriteRemoveAdd"
-                                 Width="200"
-                                 HorizontalAlignment="Left"
-                                 Margin="0,5"
-                                 IsReadOnly="True"
-                                 PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
-                                 Foreground="{DynamicResource ForegroundBrush}"
-                                 Background="{DynamicResource TertiaryBackgroundBrush}"
-                                 BorderBrush="{DynamicResource BorderBrush}"/>
+                            <TextBlock Grid.Row="1"
+                                       Grid.Column="0"
+                                       Text="{DynamicResource LngNext}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,5"
+                                       Foreground="{DynamicResource ForegroundBrush}"/>
+                            <TextBox Grid.Row="1"
+                                     Grid.Column="1"
+                                     x:Name="TbKeyNextTrack"
+                                     Width="200"
+                                     HorizontalAlignment="Left"
+                                     Margin="0,5"
+                                     IsReadOnly="True"
+                                     PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
+                                     Foreground="{DynamicResource ForegroundBrush}"
+                                     Background="{DynamicResource TertiaryBackgroundBrush}"
+                                     BorderBrush="{DynamicResource BorderBrush}"/>
 
-                        <TextBlock Grid.Row="5"
-                                   Grid.Column="0"
-                                   Text="{DynamicResource LngInfoTrack}"
-                                   VerticalAlignment="Center"
-                                   Margin="0,5"
-                                   Foreground="{DynamicResource ForegroundBrush}"/>
-                        <TextBox Grid.Row="5"
-                                 Grid.Column="1"
-                                 x:Name="TbTrackInfo"
-                                 Width="200"
-                                 HorizontalAlignment="Left"
-                                 Margin="0,5"
-                                 IsReadOnly="True"
-                                 PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
-                                 Foreground="{DynamicResource ForegroundBrush}"
-                                 Background="{DynamicResource TertiaryBackgroundBrush}"
-                                 BorderBrush="{DynamicResource BorderBrush}"/>
+                            <TextBlock Grid.Row="2"
+                                       Grid.Column="0"
+                                       Text="{DynamicResource LngPrev}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,5"
+                                       Foreground="{DynamicResource ForegroundBrush}"/>
+                            <TextBox Grid.Row="2"
+                                     Grid.Column="1"
+                                     x:Name="TbKeyPrevTrack"
+                                     Width="200"
+                                     HorizontalAlignment="Left"
+                                     Margin="0,5"
+                                     IsReadOnly="True"
+                                     PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
+                                     Foreground="{DynamicResource ForegroundBrush}"
+                                     Background="{DynamicResource TertiaryBackgroundBrush}"
+                                     BorderBrush="{DynamicResource BorderBrush}"/>
 
-                        <TextBlock Grid.Row="6"
-                                   Grid.Column="0"
-                                   Text="{DynamicResource LngRepeat}"
-                                   VerticalAlignment="Center"
-                                   Margin="0,5"
-                                   Foreground="{DynamicResource ForegroundBrush}"/>
-                        <TextBox Grid.Row="6"
-                                 Grid.Column="1"
-                                 x:Name="TbRepeatTrack"
-                                 Width="200"
-                                 HorizontalAlignment="Left"
-                                 Margin="0,5"
-                                 IsReadOnly="True"
-                                 PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
-                                 Foreground="{DynamicResource ForegroundBrush}"
-                                 Background="{DynamicResource TertiaryBackgroundBrush}"
-                                 BorderBrush="{DynamicResource BorderBrush}"/>
+                            <TextBlock Grid.Row="3"
+                                       Grid.Column="0"
+                                       Text="{DynamicResource LngViewLyrics}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,5"
+                                       Foreground="{DynamicResource ForegroundBrush}"/>
+                            <TextBox Grid.Row="3"
+                                     Grid.Column="1"
+                                     x:Name="TbLyricsMode"
+                                     Width="200"
+                                     HorizontalAlignment="Left"
+                                     Margin="0,5"
+                                     IsReadOnly="True"
+                                     PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
+                                     Foreground="{DynamicResource ForegroundBrush}"
+                                     Background="{DynamicResource TertiaryBackgroundBrush}"
+                                     BorderBrush="{DynamicResource BorderBrush}"/>
 
-                        <!-- Shuffle -->
-                        <TextBlock Grid.Row="7"
-                                   Grid.Column="0"
-                                   Text="{DynamicResource LngShuffle}"
-                                   VerticalAlignment="Center"
-                                   Margin="0,5"
-                                   Foreground="{DynamicResource ForegroundBrush}"/>
-                        <TextBox Grid.Row="7"
-                                 Grid.Column="1"
-                                 x:Name="TbShuffleTrack"
-                                 Width="200"
-                                 HorizontalAlignment="Left"
-                                 Margin="0,5"
-                                 IsReadOnly="True"
-                                 PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
-                                 Foreground="{DynamicResource ForegroundBrush}"
-                                 Background="{DynamicResource TertiaryBackgroundBrush}"
-                                 BorderBrush="{DynamicResource BorderBrush}"/>
+                            <TextBlock Grid.Row="4"
+                                       Grid.Column="0"
+                                       Text="{DynamicResource LngFavorite}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,5"
+                                       Foreground="{DynamicResource ForegroundBrush}"/>
+                            <TextBox Grid.Row="4"
+                                     Grid.Column="1"
+                                     x:Name="TbFavoriteRemoveAdd"
+                                     Width="200"
+                                     HorizontalAlignment="Left"
+                                     Margin="0,5"
+                                     IsReadOnly="True"
+                                     PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
+                                     Foreground="{DynamicResource ForegroundBrush}"
+                                     Background="{DynamicResource TertiaryBackgroundBrush}"
+                                     BorderBrush="{DynamicResource BorderBrush}"/>
 
-                        <!-- 5s Forward -->
-                        <TextBlock Grid.Row="8"
-                                   Grid.Column="0"
-                                   Text="{DynamicResource Lng5SecForward}"
-                                   VerticalAlignment="Center"
-                                   Margin="0,5"
-                                   Foreground="{DynamicResource ForegroundBrush}"/>
-                        <TextBox Grid.Row="8"
-                                 Grid.Column="1"
-                                 x:Name="Tb5secForward"
-                                 Width="200"
-                                 HorizontalAlignment="Left"
-                                 Margin="0,5"
-                                 IsReadOnly="True"
-                                 PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
-                                 Foreground="{DynamicResource ForegroundBrush}"
-                                 Background="{DynamicResource TertiaryBackgroundBrush}"
-                                 BorderBrush="{DynamicResource BorderBrush}"/>
+                            <TextBlock Grid.Row="5"
+                                       Grid.Column="0"
+                                       Text="{DynamicResource LngInfoTrack}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,5"
+                                       Foreground="{DynamicResource ForegroundBrush}"/>
+                            <TextBox Grid.Row="5"
+                                     Grid.Column="1"
+                                     x:Name="TbTrackInfo"
+                                     Width="200"
+                                     HorizontalAlignment="Left"
+                                     Margin="0,5"
+                                     IsReadOnly="True"
+                                     PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
+                                     Foreground="{DynamicResource ForegroundBrush}"
+                                     Background="{DynamicResource TertiaryBackgroundBrush}"
+                                     BorderBrush="{DynamicResource BorderBrush}"/>
 
-                        <!-- 5s Backward -->
-                        <TextBlock Grid.Row="9"
-                                   Grid.Column="0"
-                                   Text="{DynamicResource Lng5SecBack}"
-                                   VerticalAlignment="Center"
-                                   Margin="0,5"
-                                   Foreground="{DynamicResource ForegroundBrush}"/>
-                        <TextBox Grid.Row="9"
-                                 Grid.Column="1"
-                                 x:Name="Tb5secback"
-                                 Width="200"
-                                 HorizontalAlignment="Left"
-                                 Margin="0,5"
-                                 IsReadOnly="True"
-                                 PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
-                                 Foreground="{DynamicResource ForegroundBrush}"
-                                 Background="{DynamicResource TertiaryBackgroundBrush}"
-                                 BorderBrush="{DynamicResource BorderBrush}"/>
+                            <TextBlock Grid.Row="6"
+                                       Grid.Column="0"
+                                       Text="{DynamicResource LngRepeat}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,5"
+                                       Foreground="{DynamicResource ForegroundBrush}"/>
+                            <TextBox Grid.Row="6"
+                                     Grid.Column="1"
+                                     x:Name="TbRepeatTrack"
+                                     Width="200"
+                                     HorizontalAlignment="Left"
+                                     Margin="0,5"
+                                     IsReadOnly="True"
+                                     PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
+                                     Foreground="{DynamicResource ForegroundBrush}"
+                                     Background="{DynamicResource TertiaryBackgroundBrush}"
+                                     BorderBrush="{DynamicResource BorderBrush}"/>
 
-                        <!-- Fullscreen Spectrum -->
-                        <TextBlock Grid.Row="10"
-                                   Grid.Column="0"
-                                   Text="{DynamicResource LngFullSpectrumWindow}"
-                                   VerticalAlignment="Center"
-                                   Margin="0,5"
-                                   Foreground="{DynamicResource ForegroundBrush}"/>
-                        <TextBox Grid.Row="10"
-                                 Grid.Column="1"
-                                 x:Name="TbFullSpectr"
-                                 Width="200"
-                                 HorizontalAlignment="Left"
-                                 Margin="0,5"
-                                 IsReadOnly="True"
-                                 PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
-                                 Foreground="{DynamicResource ForegroundBrush}"
-                                 Background="{DynamicResource TertiaryBackgroundBrush}"
-                                 BorderBrush="{DynamicResource BorderBrush}"/>
-                        <TextBlock Grid.Row="11"
-                                   Grid.Column="0"
-                                   Text="{DynamicResource LngOpenConsole}"
-                                   VerticalAlignment="Center"
-                                   Margin="0,5"
-                                   Foreground="{DynamicResource ForegroundBrush}"/>
-                        <TextBox Grid.Row="11"
-                                 Grid.Column="1"
-                                 x:Name="TbOpenConsole"
-                                 Width="200"
-                                 HorizontalAlignment="Left"
-                                 Margin="0,5"
-                                 IsReadOnly="True"
-                                 PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
-                                 Foreground="{DynamicResource ForegroundBrush}"
-                                 Background="{DynamicResource TertiaryBackgroundBrush}"
-                                 BorderBrush="{DynamicResource BorderBrush}"/>
-                    </Grid>
-                </GroupBox>
+                            <!-- Shuffle -->
+                            <TextBlock Grid.Row="7"
+                                       Grid.Column="0"
+                                       Text="{DynamicResource LngShuffle}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,5"
+                                       Foreground="{DynamicResource ForegroundBrush}"/>
+                            <TextBox Grid.Row="7"
+                                     Grid.Column="1"
+                                     x:Name="TbShuffleTrack"
+                                     Width="200"
+                                     HorizontalAlignment="Left"
+                                     Margin="0,5"
+                                     IsReadOnly="True"
+                                     PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
+                                     Foreground="{DynamicResource ForegroundBrush}"
+                                     Background="{DynamicResource TertiaryBackgroundBrush}"
+                                     BorderBrush="{DynamicResource BorderBrush}"/>
 
-            </Grid>
+                            <!-- 5s Forward -->
+                            <TextBlock Grid.Row="8"
+                                       Grid.Column="0"
+                                       Text="{DynamicResource Lng5SecForward}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,5"
+                                       Foreground="{DynamicResource ForegroundBrush}"/>
+                            <TextBox Grid.Row="8"
+                                     Grid.Column="1"
+                                     x:Name="Tb5secForward"
+                                     Width="200"
+                                     HorizontalAlignment="Left"
+                                     Margin="0,5"
+                                     IsReadOnly="True"
+                                     PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
+                                     Foreground="{DynamicResource ForegroundBrush}"
+                                     Background="{DynamicResource TertiaryBackgroundBrush}"
+                                     BorderBrush="{DynamicResource BorderBrush}"/>
+
+                            <!-- 5s Backward -->
+                            <TextBlock Grid.Row="9"
+                                       Grid.Column="0"
+                                       Text="{DynamicResource Lng5SecBack}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,5"
+                                       Foreground="{DynamicResource ForegroundBrush}"/>
+                            <TextBox Grid.Row="9"
+                                     Grid.Column="1"
+                                     x:Name="Tb5secback"
+                                     Width="200"
+                                     HorizontalAlignment="Left"
+                                     Margin="0,5"
+                                     IsReadOnly="True"
+                                     PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
+                                     Foreground="{DynamicResource ForegroundBrush}"
+                                     Background="{DynamicResource TertiaryBackgroundBrush}"
+                                     BorderBrush="{DynamicResource BorderBrush}"/>
+
+                            <!-- Fullscreen Spectrum -->
+                            <TextBlock Grid.Row="10"
+                                       Grid.Column="0"
+                                       Text="{DynamicResource LngFullSpectrumWindow}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,5"
+                                       Foreground="{DynamicResource ForegroundBrush}"/>
+                            <TextBox Grid.Row="10"
+                                     Grid.Column="1"
+                                     x:Name="TbFullSpectr"
+                                     Width="200"
+                                     HorizontalAlignment="Left"
+                                     Margin="0,5"
+                                     IsReadOnly="True"
+                                     PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
+                                     Foreground="{DynamicResource ForegroundBrush}"
+                                     Background="{DynamicResource TertiaryBackgroundBrush}"
+                                     BorderBrush="{DynamicResource BorderBrush}"/>
+                            <TextBlock Grid.Row="11"
+                                       Grid.Column="0"
+                                       Text="{DynamicResource LngOpenConsole}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,5"
+                                       Foreground="{DynamicResource ForegroundBrush}"/>
+                            <TextBox Grid.Row="11"
+                                     Grid.Column="1"
+                                     x:Name="TbOpenConsole"
+                                     Width="200"
+                                     HorizontalAlignment="Left"
+                                     Margin="0,5"
+                                     IsReadOnly="True"
+                                     PreviewKeyDown="HotkeyTextBox_PreviewKeyDown"
+                                     Foreground="{DynamicResource ForegroundBrush}"
+                                     Background="{DynamicResource TertiaryBackgroundBrush}"
+                                     BorderBrush="{DynamicResource BorderBrush}"/>
+                        </Grid>
+                    </GroupBox>
+
+                </Grid>
             </ScrollViewer>
         </Grid>
 

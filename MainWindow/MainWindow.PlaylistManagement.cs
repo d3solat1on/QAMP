@@ -20,9 +20,13 @@ public partial class MainWindow
     {
         var selectedPlaylist = (sender as MenuItem)?.DataContext as Playlist ??
                                PlaylistsListBox.SelectedItem as Playlist;
+        Playlist? favorites = MusicLibrary.Instance.Playlists.FirstOrDefault(p =>
+                    {
+                        return p.Id == 0;
+                    });
         if (selectedPlaylist != null)
         {
-            if (selectedPlaylist.Name == MusicLibrary.FavoritesName)
+            if (selectedPlaylist == favorites)
             {
                 string message = Application.Current.Resources["LngSystemPlaylistCannotBeDeleted"] as string ?? "Системный плейлист нельзя удалить";
                 await MyToast.ShowAsync(message);
@@ -34,8 +38,6 @@ public partial class MainWindow
 
             if (NotificationWindow.Show(confirmMessage, this, NotificationMode.Confirm) == true)
             {
-                var previouslySelectedPlaylist = MusicLibrary.Instance.CurrentPlaylist;
-
                 DatabaseService.DeletePlaylist(selectedPlaylist.Id);
 
                 var playlistToRemove = MusicLibrary.Instance.Playlists.FirstOrDefault(p => p.Id == selectedPlaylist.Id);
@@ -45,32 +47,7 @@ public partial class MainWindow
                 }
                 MusicLibrary.Instance.RefreshPlaylistSidebarItems();
 
-                if (previouslySelectedPlaylist != null)
-                {
-                    var stillExistsPlaylist = MusicLibrary.Instance.Playlists.FirstOrDefault(p => p.Id == previouslySelectedPlaylist.Id);
-                    if (stillExistsPlaylist != null)
-                    {
-                        SelectPlaylist(stillExistsPlaylist);
-                    }
-                    else
-                    {
-                        if (MusicLibrary.Instance.Playlists.Count > 0)
-                        {
-                            SelectPlaylist(MusicLibrary.Instance.Playlists.FirstOrDefault());
-                        }
-                        else
-                        {
-                            MusicLibrary.Instance.CurrentPlaylist = null;
-                        }
-                    }
-                }
-                else
-                {
-                    if (MusicLibrary.Instance.Playlists.Count > 0)
-                    {
-                        SelectPlaylist(MusicLibrary.Instance.Playlists.FirstOrDefault());
-                    }
-                }
+                ReturnToPrevPlaylist(false);
 
                 string message = Application.Current.Resources["LngPlaylistDeleted"] as string ?? "Плейлист удален";
                 await MyToast.ShowAsync(message);
@@ -141,6 +118,12 @@ public partial class MainWindow
                                PlaylistsListBox.SelectedItem as Playlist;
         if (selectedPlaylist != null)
         {
+            if (selectedPlaylist.IsDynamicPlaylist == true)
+            {
+                string message = Application.Current.Resources["LngDynamicPlaylistCannotBeRefreshed"] as string ?? "Dynamic playlist cannot be refreshed";
+                await MyToast.ShowAsync(message);
+                return;
+            }
             var updatedPlaylist = DatabaseService.GetPlaylistById(selectedPlaylist.Id);
             if (updatedPlaylist != null)
             {
@@ -201,7 +184,7 @@ public partial class MainWindow
             if (droppedPlaylist != targetPlaylist &&
                 droppedPlaylist.FolderId == targetPlaylist.FolderId &&
                 droppedPlaylist.IsPinned == targetPlaylist.IsPinned &&
-                AppSettings.CurrentPlaylistSort is PlaylistSortOrder.Custom or PlaylistSortOrder.Manual)
+                SettingsManager.Instance.System.CurrentPlaylistSort is PlaylistSortOrder.Custom or PlaylistSortOrder.Manual)
             {
                 var playlists = MusicLibrary.Instance.Playlists;
                 int oldIndex = playlists.IndexOf(droppedPlaylist);
@@ -251,8 +234,8 @@ public partial class MainWindow
             {
                 ApplyPlaylistSorting(sortOrder);
 
-                AppSettings.CurrentPlaylistSort = sortOrder;
-                SettingsManager.Instance.Save();
+                SettingsManager.Instance.System.CurrentPlaylistSort = sortOrder;
+                SettingsManager.Instance.SaveSystem();
                 MusicLibrary.Instance.RefreshPlaylistSidebarItems();
                 string toastMessage = Application.Current.FindResource("LngSortingChanged") as string ?? "Сортировка изменена";
                 _ = MyToast.ShowAsync(toastMessage);

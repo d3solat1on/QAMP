@@ -14,11 +14,23 @@ public partial class MainWindow
     private void Slider_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (sender is not Slider slider) return;
+        if (e.ClickCount < 2) return;
+
+        if (slider.ActualWidth <= 0) return;
 
         Point point = e.GetPosition(slider);
-        double relativePosition = point.X / slider.ActualWidth;
+        double relativePosition = Math.Clamp(point.X / slider.ActualWidth, 0.0, 1.0);
         double newValue = slider.Minimum + (relativePosition * (slider.Maximum - slider.Minimum));
+
         slider.Value = newValue;
+
+        if (ReferenceEquals(slider, ProgressSlider) && Player.CurrentTrack != null && Player.Duration > 0)
+        {
+            double newPosition = slider.Value / 100.0 * Player.Duration;
+            Player.Seek(newPosition);
+        }
+
+        e.Handled = true;
     }
     private void ProgressSlider_DragStarted(object sender, DragStartedEventArgs e)
     {

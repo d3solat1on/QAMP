@@ -27,21 +27,31 @@
                         Value="{DynamicResource MainFont}"/>
             </Style>
 
-            <ContextMenu x:Key="TrayContextMenu"
+            <ContextMenu x:Name="TrayContextMenu"
+                         x:Key="TrayContextMenu"
                          Background="{DynamicResource BackgroundBrush}"
                          Foreground="{DynamicResource TextBrush}">
-                <MenuItem Header="Open QAMP"
+                <MenuItem x:Name="OpenQAMP"
+                          Header="Open QAMP"
                           Click="OpenQAMP_Click"/>
-                <MenuItem Header="Play/Pause"
+                <MenuItem x:Name="TogglePlayPause"
+                          Header="Play/Pause"
                           Click="PlayPause_Click"/>
-                <MenuItem Header="Next"
+                <MenuItem x:Name="NextTrack"
+                          Header="Next"
                           Click="Next_Click"/>
-                <MenuItem Header="Previous"
+                <MenuItem x:Name="PreviousTrack"
+                          Header="Previous"
                           Click="Previous_Click"/>
-                <MenuItem Header="Show Track Info"
+                <MenuItem x:Name="Shuffle"
+                          Header="Shuffle"
+                          Click="Shuffle_Click"/>
+                <MenuItem x:Name="ShowTrackInfo"
+                          Header="Show Track Info"
                           Click="ShowTrackInfo_Click"/>
                 <Separator/>
-                <MenuItem Header="Exit"
+                <MenuItem x:Name="Exit"
+                          Header="Exit"
                           Click="Exit_Click"/>
             </ContextMenu>
 

@@ -11,7 +11,7 @@ public partial class MainWindow
 {
     private void UpdateUpperPanelGradient(BitmapSource cover)
     {
-        var config = SettingsManager.Instance.Config;
+        var config = SettingsManager.Instance.Graphics;
 
         if (cover == null || !config.UseAdaptiveGradients)
         {
@@ -56,7 +56,7 @@ public partial class MainWindow
     {
         try
         {
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Graphics;
 
             if (Application.Current.Resources["AccentBrush"] is SolidColorBrush accentBrush && config.UseAdaptiveGradients)
             {
@@ -89,10 +89,10 @@ public partial class MainWindow
         catch (Exception ex)
         {
             App.LogException(ex, "FavoritesGradientUpdate");
-            UpperPanel.Background = GetDefaultUpperPanelBrush(SettingsManager.Instance.Config);
+            UpperPanel.Background = GetDefaultUpperPanelBrush(SettingsManager.Instance.Graphics);
         }
     }
-    private static Brush GetDefaultUpperPanelBrush(AppSettings config)
+    private static Brush GetDefaultUpperPanelBrush(GraphicsSettings config)
     {
         if (!string.IsNullOrEmpty(config.CustomBackgroundPath))
         {

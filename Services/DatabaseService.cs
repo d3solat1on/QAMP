@@ -16,12 +16,10 @@ public partial class DatabaseService
 
         if (!File.Exists(AppDataManager.DatabasePath))
         {
-            System.Diagnostics.Debug.WriteLine($"Database not found, creating new one: {AppDataManager.DatabasePath}");
             InitializeDatabase();
         }
         else
         {
-            System.Diagnostics.Debug.WriteLine($"Database exists: {AppDataManager.DatabasePath}");
             MigrateDatabase();
             PerformDatabaseMigration();
         }
@@ -276,7 +274,8 @@ public partial class DatabaseService
                     WHEN Name = $unlistenedName THEN $unlistenedType
                     ELSE 0
                 END
-                WHERE IsDynamicPlaylist = 1 AND DynamicPlaylistType = 0";
+                WHERE (IsSystemPlaylist = 1 OR IsDynamicPlaylist = 1)
+                    AND DynamicPlaylistType = 0";
             backfillCommand.Parameters.AddWithValue("$top50Name", Top50PlaylistName);
             backfillCommand.Parameters.AddWithValue("$unlistenedName", TracksWithoutListeningPlaylistName);
             backfillCommand.Parameters.AddWithValue("$top50Type", (int)DynamicPlaylistType.Top50Tracks);
@@ -287,6 +286,140 @@ public partial class DatabaseService
         {
             System.Diagnostics.Debug.WriteLine($"Error during migration: {ex.Message}");
         }
+
+        MigrateSystemPlaylistIds(connection);
+    }
+
+    private static void MigrateSystemPlaylistIds(SqliteConnection connection)
+    {
+        using var transaction = connection.BeginTransaction();
+        using (var deferCommand = connection.CreateCommand())
+        {
+            deferCommand.Transaction = transaction;
+            deferCommand.CommandText = "PRAGMA defer_foreign_keys = ON";
+            deferCommand.ExecuteNonQuery();
+        }
+
+        using (var clearLegacySentinelCommand = connection.CreateCommand())
+        {
+            clearLegacySentinelCommand.Transaction = transaction;
+            clearLegacySentinelCommand.CommandText = @"
+                UPDATE Settings_V2
+                SET LastPlaylistId = NULL
+                WHERE LastPlaylistId = -1
+                    AND NOT EXISTS (SELECT 1 FROM Playlists WHERE Id = -1)";
+            clearLegacySentinelCommand.ExecuteNonQuery();
+        }
+
+        var systemPlaylists = new List<(int Id, string Name, DynamicPlaylistType Type)>();
+        using (var selectCommand = connection.CreateCommand())
+        {
+            selectCommand.Transaction = transaction;
+            selectCommand.CommandText = @"
+                SELECT Id, Name, DynamicPlaylistType
+                FROM Playlists
+                WHERE Id > 0 AND (IsSystemPlaylist = 1 OR IsDynamicPlaylist = 1)
+                ORDER BY Id";
+
+            using var reader = selectCommand.ExecuteReader();
+            while (reader.Read())
+            {
+                systemPlaylists.Add((
+                    reader.GetInt32(0),
+                    reader.IsDBNull(1) ? string.Empty : reader.GetString(1),
+                    reader.IsDBNull(2) ? DynamicPlaylistType.None : (DynamicPlaylistType)reader.GetInt32(2)));
+            }
+        }
+
+        foreach (var playlist in systemPlaylists)
+        {
+            int? preferredId = GetPreferredSystemPlaylistId(playlist.Name, playlist.Type);
+            int newId = GetAvailableSystemPlaylistId(connection, transaction, preferredId);
+
+            using var updatePlaylistCommand = connection.CreateCommand();
+            updatePlaylistCommand.Transaction = transaction;
+            updatePlaylistCommand.CommandText = @"
+                UPDATE Playlists
+                SET Id = $newId, IsSystemPlaylist = 1
+                WHERE Id = $oldId";
+            updatePlaylistCommand.Parameters.AddWithValue("$newId", newId);
+            updatePlaylistCommand.Parameters.AddWithValue("$oldId", playlist.Id);
+            updatePlaylistCommand.ExecuteNonQuery();
+
+            using var updateTracksCommand = connection.CreateCommand();
+            updateTracksCommand.Transaction = transaction;
+            updateTracksCommand.CommandText = "UPDATE PlaylistTracks SET PlaylistId = $newId WHERE PlaylistId = $oldId";
+            updateTracksCommand.Parameters.AddWithValue("$newId", newId);
+            updateTracksCommand.Parameters.AddWithValue("$oldId", playlist.Id);
+            updateTracksCommand.ExecuteNonQuery();
+
+            using var updateSettingsCommand = connection.CreateCommand();
+            updateSettingsCommand.Transaction = transaction;
+            updateSettingsCommand.CommandText = "UPDATE Settings_V2 SET LastPlaylistId = $newId WHERE LastPlaylistId = $oldId";
+            updateSettingsCommand.Parameters.AddWithValue("$newId", newId);
+            updateSettingsCommand.Parameters.AddWithValue("$oldId", playlist.Id);
+            updateSettingsCommand.ExecuteNonQuery();
+        }
+
+        using (var normalizeCommand = connection.CreateCommand())
+        {
+            normalizeCommand.Transaction = transaction;
+            normalizeCommand.CommandText = "UPDATE Playlists SET IsSystemPlaylist = 1 WHERE Id <= 0";
+            normalizeCommand.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+    }
+
+    private static int? GetPreferredSystemPlaylistId(string name, DynamicPlaylistType type)
+    {
+        return type switch
+        {
+            DynamicPlaylistType.Top50Tracks => SystemPlaylistIds.Top50Tracks,
+            DynamicPlaylistType.TracksWithoutListening => SystemPlaylistIds.TracksWithoutListening,
+            _ when name == SystemPlaylistIds.FavoritesName => SystemPlaylistIds.Favorites,
+            _ when name == Top50PlaylistName => SystemPlaylistIds.Top50Tracks,
+            _ when name == TracksWithoutListeningPlaylistName => SystemPlaylistIds.TracksWithoutListening,
+            _ => null
+        };
+    }
+
+    private static int GetAvailableSystemPlaylistId(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        int? preferredId = null)
+    {
+        if (preferredId.HasValue)
+        {
+            if (!SystemPlaylistIds.IsSystemId(preferredId.Value))
+                throw new ArgumentOutOfRangeException(nameof(preferredId), "System playlist IDs must be non-positive.");
+
+            if (!PlaylistIdExists(connection, transaction, preferredId.Value))
+                return preferredId.Value;
+        }
+
+        using var minimumCommand = connection.CreateCommand();
+        minimumCommand.Transaction = transaction;
+        minimumCommand.CommandText = "SELECT MIN(Id) FROM Playlists WHERE Id < 0";
+        object? minimumResult = minimumCommand.ExecuteScalar();
+
+        int candidate = minimumResult is long minimumId
+            ? Math.Min(SystemPlaylistIds.FirstGenerated, checked((int)minimumId - 1))
+            : SystemPlaylistIds.FirstGenerated;
+
+        while (PlaylistIdExists(connection, transaction, candidate))
+            candidate = checked(candidate - 1);
+
+        return candidate;
+    }
+
+    private static bool PlaylistIdExists(SqliteConnection connection, SqliteTransaction transaction, int id)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT EXISTS(SELECT 1 FROM Playlists WHERE Id = $id)";
+        command.Parameters.AddWithValue("$id", id);
+        return Convert.ToInt32(command.ExecuteScalar()) != 0;
     }
 
     private static bool ColumnExists(SqliteConnection connection, string tableName, string columnName)

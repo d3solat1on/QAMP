@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
-using Newtonsoft.Json;
 
 namespace QAMP.Models
 {
@@ -295,6 +294,18 @@ namespace QAMP.Models
             _createdDate = DateTime.Now;
             Tracks = new ObservableRangeCollection<Track>();
         }
+    }
+    public static class SystemPlaylistIds
+    {
+        public const string FavoritesName = "Favorites";
+        public const int Favorites = 0;
+        public const int Top50Tracks = -1;
+        public const int TracksWithoutListening = -2;
+        public const int FirstGenerated = -3;
 
+        public static bool IsSystemId(int id)
+        {
+            return id <= 0;
+        }
     }
 }

@@ -136,6 +136,11 @@
                                         <ComboBoxItem Content="Electronic"/>
                                         <ComboBoxItem Content="Vocal"/>
                                         <ComboBoxItem Content="Metal"/>
+                                        <ComboBoxItem Content="Jazz"/>
+                                        <ComboBoxItem Content="Hip-Hop"/>
+                                        <ComboBoxItem Content="Ambient"/>
+                                        <ComboBoxItem Content="Podcast"/>
+                                        <ComboBoxItem Content="Night"/>
                                         <ComboBoxItem Content="808"/>
                                     </ComboBox>
 
@@ -222,6 +227,39 @@
                                         Padding="10,5"
                                         Click="ResetAllAudioSettings_Click"
                                         BorderBrush="{DynamicResource BorderBrush}"/>
+                            </StackPanel>
+
+                            <StackPanel Margin="0,0,0,10">
+                                <CheckBox x:Name="AutoEQ"
+                                          Content="{DynamicResource LngUseAutoEQ}"
+                                          ToolTip="{DynamicResource LngAutoEQToolTip}"
+                                          Foreground="{DynamicResource ForegroundBrush}"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,10,0"
+                                          Checked="AutoEQChecked"
+                                          Unchecked="AutoEQChecked"/>
+                                <StackPanel Margin="0,0,0,10">
+                                    <TextBlock Text="{DynamicResource LngGenreIsNull}"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,0,10"
+                                               Foreground="{DynamicResource ForegroundBrush}"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,0,10">
+                                    <RadioButton x:Name="DontUseCustomEQWhenGenreIsNull"
+                                                 Content="{DynamicResource LngDontUseCustomEQWhenGenreIsNull}"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 VerticalAlignment="Center"
+                                                 Margin="0,0,10,0"
+                                                 Checked="AutoEQChecked"
+                                                 Unchecked="AutoEQChecked"/>
+                                    <RadioButton x:Name="UseCustomEQWhenGenreIsNull"
+                                                 Content="{DynamicResource LngUseCustomEQWhenGenreIsNull}"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 VerticalAlignment="Center"
+                                                 Margin="0,0,10,0"
+                                                 Checked="AutoEQChecked"
+                                                 Unchecked="AutoEQChecked"/>
+                                </StackPanel>
                             </StackPanel>
 
                             <StackPanel Orientation="Horizontal"

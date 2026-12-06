@@ -34,7 +34,7 @@
                 <converters:PlaylistDescriptionLocalizationConverter x:Key="PlaylistDescriptionLocalizationConverter"/>
                 <converters:BackgroundBrushConverter x:Key="BackgroundBrushConverter"/>
                 <converters:BindingProxy x:Key="Proxy"
-                                         Data="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config}"/>
+                                         Data="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics}"/>
                 <ObjectDataProvider x:Key="HeartProvider"
                                     ObjectType="{x:Type converters:FavoriteIconGenerate}"
                                     MethodName="GetHeartGeometry"/>
@@ -48,11 +48,11 @@
 
                 <Grid Grid.Row="0"
                       Background="{DynamicResource SecondaryBackgroundBrush}">
-                        <Image Source="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.CustomBackgroundUpDownPath, Converter={StaticResource ByteArrayToImageConverter}}"
+                        <Image Source="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.CustomBackgroundUpDownPath, Converter={StaticResource ByteArrayToImageConverter}}"
                                Stretch="UniformToFill"
                                Opacity="0.45"
                                IsHitTestVisible="False"
-                               Visibility="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.UseCustomBackgroundUpDown, Converter={StaticResource BoolToVisConverter}}"/>
+                               Visibility="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.UseCustomBackgroundUpDown, Converter={StaticResource BoolToVisConverter}}"/>
                         <StackPanel Orientation="Horizontal"
                                     HorizontalAlignment="Left"
                                     VerticalAlignment="Center"
@@ -160,11 +160,11 @@
                                 BorderBrush="{DynamicResource BorderBrush}"
                                 BorderThickness="0,1,0,0">
                                 <Grid>
-                                        <Image Source="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.CustomBackgroundUpDownPath, Converter={StaticResource ByteArrayToImageConverter}}"
+                                        <Image Source="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.CustomBackgroundUpDownPath, Converter={StaticResource ByteArrayToImageConverter}}"
                                                Stretch="UniformToFill"
                                                Opacity="0.45"
                                                IsHitTestVisible="False"
-                                               Visibility="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.UseCustomBackgroundUpDown, Converter={StaticResource BoolToVisConverter}}"/>
+                                               Visibility="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.UseCustomBackgroundUpDown, Converter={StaticResource BoolToVisConverter}}"/>
                                         <Grid>
                                                 <Grid.RowDefinitions>
                                                         <RowDefinition Height="Auto"/>
@@ -425,6 +425,7 @@
                                                         <Slider x:Name="VolumeSlider"
                                                                 Style="{StaticResource ModernSliderStyle}"
                                                                 ValueChanged="VolumeSlider_ValueChanged"
+                                                                PreviewMouseLeftButtonDown="Slider_PreviewMouseLeftButtonDown"
                                                                 VerticalAlignment="Center"
                                                                 Width="100"
                                                                 Minimum="0"
@@ -455,13 +456,13 @@
                                                           Width="300"/>
                                 </Grid.ColumnDefinitions>
 
-                                <Image Source="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.CustomBackgroundPath, Converter={StaticResource ByteArrayToImageConverter}}"
+                                <Image Source="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.CustomBackgroundPath, Converter={StaticResource ByteArrayToImageConverter}}"
                                        Grid.Column="0"
                                        Grid.ColumnSpan="3"
                                        Stretch="UniformToFill"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"
-                                       Visibility="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.UseCustomBackground, Converter={StaticResource BoolToVisConverter}}">
+                                       Visibility="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.UseCustomBackground, Converter={StaticResource BoolToVisConverter}}">
                                         <Image.Effect>
                                                 <BlurEffect Radius="3"
                                                             KernelType="Box"/>
@@ -473,7 +474,7 @@
                                         BorderBrush="{DynamicResource BorderBrush}"
                                         BorderThickness="0,0,1,0"
                                         Margin="0,0,0,0"
-                                        Background="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}}">
+                                        Background="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}}">
                                         <Grid x:Name="LeftZonaContentGrid"
                                               Margin="10">
                                                 <Grid.RowDefinitions>
@@ -774,7 +775,7 @@
                                                                                                         <Trigger Property="IsSelected"
                                                                                                                  Value="True">
                                                                                                                 <Setter Property="Background"
-                                                                                                                        Value="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Selected}"/>
+                                                                                                                        Value="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Selected}"/>
                                                                                                                 <Setter Property="BorderBrush"
                                                                                                                         Value="{DynamicResource AccentBrush}"/>
                                                                                                                 <Setter Property="BorderThickness"
@@ -1056,7 +1057,7 @@
                                                                                                                                                 Value="{StaticResource PlugForTheRightSideGeometry}"/>
                                                                                                                                         <Style.Triggers>
                                                                                                                                                 <DataTrigger Binding="{Binding Id}"
-                                                                                                                                                             Value="1">
+                                                                                                                                                             Value="0">
                                                                                                                                                         <Setter Property="Data"
                                                                                                                                                                 Value="{StaticResource FavoriteCoverGeometry}"/>
                                                                                                                                                         <Setter Property="Effect">
@@ -1067,6 +1068,16 @@
                                                                                                                                                                                           Opacity="0.5"/>
                                                                                                                                                                 </Setter.Value>
                                                                                                                                                         </Setter>
+                                                                                                                                                </DataTrigger>
+                                                                                                                                                <DataTrigger Binding="{Binding DynamicType}"
+                                                                                                                                                             Value="{x:Static models:DynamicPlaylistType.Top50Tracks}">
+                                                                                                                                                        <Setter Property="Data"
+                                                                                                                                                                Value="{StaticResource IconTop50Geometry}"/>
+                                                                                                                                                </DataTrigger>
+                                                                                                                                                <DataTrigger Binding="{Binding DynamicType}"
+                                                                                                                                                             Value="{x:Static models:DynamicPlaylistType.TracksWithoutListening}">
+                                                                                                                                                        <Setter Property="Data"
+                                                                                                                                                                Value="{StaticResource TracksWithoutListeningGeometry}"/>
                                                                                                                                                 </DataTrigger>
                                                                                                                                         </Style.Triggers>
                                                                                                                                 </Style>
@@ -1260,7 +1271,7 @@
 
 
                                 <Grid Grid.Column="1"
-                                      Background="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}}">
+                                      Background="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}}">
                                         <Grid.RowDefinitions>
                                                 <RowDefinition Height="Auto"/>
                                                 <RowDefinition Height="Auto"/>
@@ -1271,7 +1282,7 @@
                                         <Border x:Name="UpperPanel"
                                                 Grid.Row="0"
                                                 Padding="20"
-                                                Background="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Header}"
+                                                Background="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}}"
                                                 BorderBrush="{DynamicResource GridHeaderSeperatorBrush}"
                                                 BorderThickness="0,0,0,1">
 
@@ -1286,7 +1297,7 @@
                                                                 Height="150"
                                                                 CornerRadius="{DynamicResource AppCornerRadius}"
                                                                 VerticalAlignment="Top"
-                                                                Background="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Header}"
+                                                                Background="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Header}"
                                                                 BorderBrush="{DynamicResource CentralPanelCardBorderBrush}"
                                                                 BorderThickness="1"
                                                                 Margin="0,0,20,0"
@@ -1321,7 +1332,7 @@
                                                                                                 </DataTrigger>
 
                                                                                                 <DataTrigger Binding="{Binding CurrentPlaylist.Id}"
-                                                                                                             Value="1">
+                                                                                                             Value="0">
                                                                                                         <Setter Property="Content">
                                                                                                                 <Setter.Value>
                                                                                                                         <Grid Background="{DynamicResource CentralPanelCardBackground}">
@@ -1337,6 +1348,55 @@
                                                                                                                                                                   ShadowDepth="0"
                                                                                                                                                                   Opacity="0.5"/>
                                                                                                                                         </Path.Effect>
+                                                                                                                                </Path>
+                                                                                                                        </Grid>
+                                                                                                                </Setter.Value>
+                                                                                                        </Setter>
+                                                                                                </DataTrigger>
+                                                                                                <DataTrigger Binding="{Binding CurrentPlaylist.Id}"
+                                                                                                             Value="-9999">
+                                                                                                        <!-- ShowSearchResults -->
+                                                                                                        <Setter Property="Content">
+                                                                                                                <Setter.Value>
+                                                                                                                        <Grid Background="{DynamicResource CentralPanelCardBackground}">
+                                                                                                                                <Path Data="{StaticResource SearchOtherGeometry}"
+                                                                                                                                      Fill="{DynamicResource AccentBrush}"
+                                                                                                                                      Stretch="Uniform"
+                                                                                                                                      Margin="25"
+                                                                                                                                      VerticalAlignment="Center"
+                                                                                                                                      HorizontalAlignment="Center">
+                                                                                                                                </Path>
+                                                                                                                        </Grid>
+                                                                                                                </Setter.Value>
+                                                                                                        </Setter>
+                                                                                                </DataTrigger>
+                                                                                                <DataTrigger Binding="{Binding CurrentPlaylist.DynamicType}"
+                                                                                                             Value="{x:Static models:DynamicPlaylistType.Top50Tracks}">
+                                                                                                        <Setter Property="Content">
+                                                                                                                <Setter.Value>
+                                                                                                                        <Grid Background="{DynamicResource CentralPanelCardBackground}">
+                                                                                                                                <Path Data="{StaticResource IconTop50Geometry}"
+                                                                                                                                      Fill="{DynamicResource AccentBrush}"
+                                                                                                                                      Stretch="Uniform"
+                                                                                                                                      Margin="25"
+                                                                                                                                      VerticalAlignment="Center"
+                                                                                                                                      HorizontalAlignment="Center">
+                                                                                                                                </Path>
+                                                                                                                        </Grid>
+                                                                                                                </Setter.Value>
+                                                                                                        </Setter>
+                                                                                                </DataTrigger>
+                                                                                                <DataTrigger Binding="{Binding CurrentPlaylist.DynamicType}"
+                                                                                                             Value="{x:Static models:DynamicPlaylistType.TracksWithoutListening}">
+                                                                                                        <Setter Property="Content">
+                                                                                                                <Setter.Value>
+                                                                                                                        <Grid Background="{DynamicResource CentralPanelCardBackground}">
+                                                                                                                                <Path Data="{StaticResource TracksWithoutListeningGeometry}"
+                                                                                                                                      Fill="{DynamicResource AccentBrush}"
+                                                                                                                                      Stretch="Uniform"
+                                                                                                                                      Margin="25"
+                                                                                                                                      VerticalAlignment="Center"
+                                                                                                                                      HorizontalAlignment="Center">
                                                                                                                                 </Path>
                                                                                                                         </Grid>
                                                                                                                 </Setter.Value>
@@ -1408,7 +1468,7 @@
                                         <Border x:Name="ControlsPanel"
                                                 Grid.Row="1"
                                                 Padding="10"
-                                                Background="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Cell}"
+                                                Background="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Cell}"
                                                 BorderBrush="{DynamicResource GridHeaderSeperatorBrush}"
                                                 BorderThickness="0,0,0,1">
 
@@ -1553,7 +1613,7 @@
                                                                 </Style>
                                                                 <Style TargetType="DataGridColumnHeader">
                                                                         <Setter Property="Background"
-                                                                                Value="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Cell}"/>
+                                                                                Value="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Cell}"/>
                                                                         <Setter Property="Foreground"
                                                                                 Value="{DynamicResource DataGridHeaderForeground}"/>
                                                                         <Setter Property="FontWeight"
@@ -1574,7 +1634,7 @@
 
                                                                 <Style TargetType="DataGridCell">
                                                                         <Setter Property="Background"
-                                                                                Value="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Cell}"/>
+                                                                                Value="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Cell}"/>
                                                                         <Setter Property="Foreground"
                                                                                 Value="{DynamicResource DataGridCellForeground}"/>
                                                                         <Setter Property="BorderBrush"
@@ -1589,7 +1649,7 @@
                                                                                 <Trigger Property="IsSelected"
                                                                                          Value="True">
                                                                                         <Setter Property="Background"
-                                                                                                Value="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Selected}"/>
+                                                                                                Value="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Selected}"/>
                                                                                         <Setter Property="Foreground"
                                                                                                 Value="{DynamicResource DataGridCellSelectedForeground}"/>
                                                                                         <Setter Property="BorderBrush"
@@ -1600,20 +1660,20 @@
 
                                                                 <Style TargetType="DataGridRow">
                                                                         <Setter Property="Background"
-                                                                                Value="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Row}"/>
+                                                                                Value="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Row}"/>
                                                                         <Setter Property="MinHeight"
                                                                                 Value="35"/>
                                                                         <Style.Triggers>
                                                                                 <Trigger Property="AlternationIndex"
                                                                                          Value="1">
                                                                                         <Setter Property="Background"
-                                                                                                Value="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=RowAlt}"/>
+                                                                                                Value="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=RowAlt}"/>
                                                                                 </Trigger>
 
                                                                                 <Trigger Property="IsSelected"
                                                                                          Value="True">
                                                                                         <Setter Property="Background"
-                                                                                                Value="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Selected}"/>
+                                                                                                Value="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Selected}"/>
                                                                                 </Trigger>
                                                                         </Style.Triggers>
                                                                 </Style>
@@ -1621,6 +1681,21 @@
                                                         </DataGrid.Resources>
 
                                                         <DataGrid.Columns>
+
+                                                                <DataGridTextColumn x:Name="NumberTrack"
+                                                                                    Header="№"
+                                                                                    Binding="{Binding NumberTrackInPlaylist}"
+                                                                                    Width="35">
+                                                                        <DataGridTextColumn.ElementStyle>
+                                                                                <Style TargetType="TextBlock">
+                                                                                        <Setter Property="TextBlock.Foreground"
+                                                                                                Value="{DynamicResource CentralPanelSecondaryForeground}"/>
+                                                                                        <Setter Property="TextBlock.Margin"
+                                                                                                Value="10,0,0,0"/>
+                                                                                </Style>
+                                                                        </DataGridTextColumn.ElementStyle>
+                                                                </DataGridTextColumn>
+
                                                                 <DataGridTemplateColumn x:Name="CoverColumn"
                                                                                         Header=""
                                                                                         Width="75">
@@ -1779,7 +1854,7 @@
                                         </Grid>
                                         <Grid x:Name="PanelUnderTracks"
                                               Grid.Row="3"
-                                              Background="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Cell}"
+                                              Background="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Cell}"
                                               WindowChrome.IsHitTestVisibleInChrome="True">
                                                 <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*"/>
@@ -1792,7 +1867,7 @@
                                                          VerticalAlignment="Center"
                                                          Height="30"
                                                          Padding="8,4"
-                                                         Background="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Cell}"
+                                                         Background="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Cell}"
                                                          Foreground="{DynamicResource TextBrush}"
                                                          BorderBrush="{DynamicResource BorderBrush}"
                                                          BorderThickness="1"
@@ -1842,7 +1917,7 @@
                                 <Border x:Name="RightPanelBorder"
                                         Grid.Column="2"
                                         HorizontalAlignment="Stretch"
-                                        Background="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}}"
+                                        Background="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}}"
                                         BorderThickness="1,0,0,0"
                                         BorderBrush="{DynamicResource BorderBrush}">
                                         <Grid>
@@ -1987,8 +2062,8 @@
                                                                                 <vis:SpectrumControl x:Name="SpectrumViewer"
                                                                                                      Height="150"
                                                                                                      VerticalAlignment="Bottom"
-                                                                                                     HorizontalAlignment="Stretch"
-                                                                                                     BorderThickness="2"/>
+                                                                                                     HorizontalAlignment="Stretch"/>
+                                                                                <!-- BorderThickness="2"/> -->
                                                                         </StackPanel>
                                                                 </Grid>
                                                         </ScrollViewer>
@@ -2023,7 +2098,7 @@
                                                         HorizontalAlignment="Right"
                                                         VerticalAlignment="Stretch"
                                                         Visibility="Collapsed"
-                                                        Background="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}}"
+                                                        Background="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}}"
                                                         BorderThickness="1,0,0,0"
                                                         BorderBrush="{DynamicResource BorderBrush}">
                                                         <!-- Margin="10,10,5,50" grid grid grid grid grid grid  -->
@@ -2079,7 +2154,7 @@
                                                                                         </StackPanel>
                                                                                 </DataTemplate>
                                                                         </ListBox.ItemTemplate>
-                                                                        </ListBox>
+                                                                </ListBox>
                                                         </Grid>
                                                 </Border>
                                         </Grid>
@@ -2090,7 +2165,7 @@
                                       Grid.ColumnSpan="3"
                                       Visibility="Collapsed"
                                       Panel.ZIndex="1"
-                                      Background="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Config.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Cell}">
+                                      Background="{Binding Source={x:Static models:SettingsManager.Instance}, Path=Graphics.CustomBackgroundPath, Converter={StaticResource BackgroundBrushConverter}, ConverterParameter=Cell}">
                                         <ListBox x:Name="LyricsListBox"
                                                  Margin="50,20"
                                                  Background="Transparent"
@@ -2153,9 +2228,8 @@
                                                                 </TextBlock>
                                                         </DataTemplate>
                                                 </ListBox.ItemTemplate>
-                                </ListBox>
-                        </Grid>
-
+                                        </ListBox>
+                                </Grid>
                         </Grid>
                 </DockPanel>
                 <dialogs:ModernNotice x:Name="MyToast"

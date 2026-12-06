@@ -13,13 +13,18 @@ namespace QAMP.Converters
             {
                 if (playlist.IsSystemPlaylist)
                 {
-                    return playlist.Name switch
+                    string? resourceKey = playlist.Id == SystemPlaylistIds.Favorites
+                        ? "LngFavoritesPlaylist"
+                        : playlist.DynamicType switch
                     {
-                        "Favorites" => Application.Current.TryFindResource("LngFavoritesPlaylist")?.ToString() ?? "Favorites",
-                        "Top50Tracks" => Application.Current.TryFindResource("LngTop50Tracks")?.ToString() ?? "Top 50 tracks",
-                        "TracksWithoutListening" => Application.Current.TryFindResource("LngTrackWithoutListening")?.ToString() ?? "Tracks without listening",
-                        _ => playlist.Name ?? "Favorites"
+                        DynamicPlaylistType.Top50Tracks => "LngTop50Tracks",
+                        DynamicPlaylistType.TracksWithoutListening => "LngTrackWithoutListening",
+                        _ => null
                     };
+
+                    return resourceKey is not null
+                        ? Application.Current.TryFindResource(resourceKey)?.ToString() ?? playlist.Name ?? string.Empty
+                        : playlist.Name ?? string.Empty;
                 }
 
                 return playlist.Name ?? string.Empty;
@@ -42,13 +47,18 @@ namespace QAMP.Converters
             {
                 if (playlist.IsSystemPlaylist)
                 {
-                    return playlist.Name switch
+                    string? resourceKey = playlist.Id == SystemPlaylistIds.Favorites
+                        ? "LngFavoritesDescription"
+                        : playlist.DynamicType switch
                     {
-                        "Favorites" => Application.Current.TryFindResource("LngFavoritesDescription")?.ToString() ?? "Your favorite tracks",
-                        "Top50Tracks" => Application.Current.TryFindResource("LngDescriptionTop50Tracks")?.ToString() ?? "Top 50 Tracks",
-                        "TracksWithoutListening" => Application.Current.TryFindResource("LngTrackWithoutListening")?.ToString() ?? "Tracks that haven't been listened",
-                        _ => playlist.Description ?? string.Empty
+                        DynamicPlaylistType.Top50Tracks => "LngDescriptionTop50Tracks",
+                        DynamicPlaylistType.TracksWithoutListening => "LngDescriptionTracksWithoutListening",
+                        _ => null
                     };
+
+                    return resourceKey is not null
+                        ? Application.Current.TryFindResource(resourceKey)?.ToString() ?? playlist.Description ?? string.Empty
+                        : playlist.Description ?? string.Empty;
                 }
                 return playlist.Description ?? string.Empty;
             }

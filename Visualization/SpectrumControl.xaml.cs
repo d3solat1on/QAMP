@@ -3,547 +3,458 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using QAMP.Models;
+using QAMP.Services;
 
 namespace QAMP.Visualization
 {
-    public partial class SpectrumControl : UserControl
+    public class SpectrumControl : FrameworkElement
     {
+#if DEBUG
+        private int _renderFrames;
+        private double _totalRenderMs;
+        private double _maxRenderMs;
+        private long _fpsReportTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
+        private long _lastRenderTimestamp;
+        private double _maxFrameGapMs;
+#endif
         public const int MinimumConfiguredBarCount = 16;
         public const int MaximumConfiguredBarCount = 256;
         public const int MaximumBarCount = MaximumConfiguredBarCount * 2;
-        private const int MaximumLineGradientSegments = 32;
 
-        private ScottPlot.Plottables.BarPlot? myBars;
-        private ScottPlot.Plottables.BarPlot? _peakBars;
-        private ScottPlot.Plottables.BarPlot? _topPeakBars;
-        private ScottPlot.Plottables.BarPlot? _bottomPeakBars;
-        private double _fadeMultiplier = 0.0;
-        private readonly DispatcherTimer _fadeTimer;
-        private long _lastFadeTimestamp;
+        private float[] _spectrumValues = new float[MaximumBarCount];
+        private float[] _peakValues = new float[MaximumBarCount];
         private int _barCount;
-        private double[] _smoothedValues;
-        private double[] _peakValues;
-        private double[] _latestSpectrumValues;
-        private double[] _latestPeakValues;
-        private int _latestSampleCount;
-        private bool _hasSpectrumData;
-        private readonly List<ScottPlot.Plottables.Scatter> _lineSegments = [];
-        private readonly List<ScottPlot.Plottables.Scatter> _peakLineSegments = [];
-        private readonly List<double[]> _lineSegmentValues = [];
-        private readonly List<double[]> _peakLineSegmentValues = [];
-        private readonly List<int> _lineSegmentStartIndices = [];
-        private double[] _lineValues = [];
-        private double[] _linePeakValues = [];
+        private readonly StreamGeometry _lineGeometry = new();
+        private readonly List<(MenuItem Item, SpectrumDisplayType Type)> _displayTypeItems = [];
+        private readonly List<(MenuItem Item, int Count)> _barCountItems = [];
+        private MenuItem _displayTypeMenuItem = null!;
+        private MenuItem _barCountMenuItem = null!;
+
+        private Brush _barBrush = Brushes.Black;
+        private Brush _peakBrush = Brushes.White;
+        private Brush _backgroundBrush = Brushes.Transparent;
+        private Pen _linePen;
+
+        private double _fadeMultiplier = 0.0;
+        private long _lastFadeTimestamp;
+        private bool _needsRedraw = true;
+        private bool _isRenderingSubscribed;
 
         public bool IsFullScreenSpectrum { get; set; }
         public int BarCount => _barCount;
 
         public SpectrumControl()
         {
-            InitializeComponent();
+            SnapsToDevicePixels = true;
             _barCount = Math.Clamp(
-                SettingsManager.Instance.Config.VisualizerBarCount,
+                SettingsManager.Instance.Graphics.VisualizerBarCount,
                 MinimumConfiguredBarCount,
                 MaximumConfiguredBarCount);
-            _smoothedValues = new double[_barCount];
-            _peakValues = new double[_barCount];
-            _latestSpectrumValues = new double[_barCount];
-            _latestPeakValues = new double[_barCount];
-            for (int i = 0; i < _barCount; i++)
+
+            _linePen = new Pen(_barBrush, 2.0);
+            _linePen.Freeze();
+
+            RefreshColors();
+            InitializeContextMenu();
+
+            Loaded += OnLoaded;
+            Unloaded += OnUnloaded;
+        }
+
+        private void InitializeContextMenu()
+        {
+            var contextMenu = new ContextMenu
             {
-                _smoothedValues[i] = 0.02;
-                _peakValues[i] = 0.02;
-            }
-            _fadeTimer = new DispatcherTimer
-            {
-                Interval = TimeSpan.FromMilliseconds(25)
+                Style = Application.Current?.TryFindResource("ModernContextMenu") as Style
             };
-            _fadeTimer.Tick += FadeTimer_Tick;
-            _peakBars = SpectrumPlot.Plot.Add.Bars(_peakValues);
-            System.Diagnostics.Debug.WriteLine($"SpectrumControl initialized, peakValues[0] = {_peakValues[0]}");
 
-            Loaded += SpectrumControl_Loaded;
-            Unloaded += SpectrumControl_Unloaded;
-        }
-
-        private void SpectrumControl_Loaded(object sender, RoutedEventArgs e)
-        {
-            for (int i = 0; i < BarCount; i++)
+            _displayTypeMenuItem = new MenuItem();
+            _displayTypeMenuItem.SetResourceReference(Control.ForegroundProperty, "ForegroundBrush");
+            foreach (SpectrumDisplayType type in Enum.GetValues<SpectrumDisplayType>())
             {
-                _peakValues[i] = 0.02;
-                _smoothedValues[i] = 0.02;
+                var item = new MenuItem
+                {
+                    IsCheckable = true
+                };
+                item.SetResourceReference(Control.ForegroundProperty, "ForegroundBrush");
+                item.Click += (_, _) => SetSpectrumType(type);
+                _displayTypeItems.Add((item, type));
+                _displayTypeMenuItem.Items.Add(item);
             }
 
-            SetupPlot();
+            _barCountMenuItem = new MenuItem();
+            _barCountMenuItem.SetResourceReference(Control.ForegroundProperty, "ForegroundBrush");
+            for (int count = MinimumConfiguredBarCount; count <= MaximumConfiguredBarCount; count += 16)
+            {
+                var item = new MenuItem
+                {
+                    Header = count.ToString(),
+                    IsCheckable = true
+                };
+                item.SetResourceReference(Control.ForegroundProperty, "ForegroundBrush");
+                item.Click += (_, _) => SetSpectrumBarCount(count);
+                _barCountItems.Add((item, count));
+                _barCountMenuItem.Items.Add(item);
+            }
+
+            contextMenu.Items.Add(_displayTypeMenuItem);
+            contextMenu.Items.Add(_barCountMenuItem);
+            contextMenu.Opened += (_, _) => RefreshContextMenuLabelsAndChecks();
+            ContextMenu = contextMenu;
+        }
+
+        private void RefreshContextMenuLabelsAndChecks()
+        {
+            _displayTypeMenuItem.Header = GetLocalizedString("LngSpectrumType", "Spectrum type");
+            _barCountMenuItem.Header = GetLocalizedString("LngSpectrumColumns", "Number of columns");
+
+            var graphics = SettingsManager.Instance.Graphics;
+            foreach (var (item, type) in _displayTypeItems)
+            {
+                item.Header = type switch
+                {
+                    SpectrumDisplayType.Bars => GetLocalizedString("LngSpectrumTypeBars", "Bars"),
+                    SpectrumDisplayType.Line => GetLocalizedString("LngSpectrumTypeLine", "Line"),
+                    SpectrumDisplayType.CenteredBars => GetLocalizedString("LngSpectrumCenteredBars", "Centered Bars"),
+                    _ => type.ToString()
+                };
+                item.IsChecked = graphics.SpectrumType == type;
+            }
+
+            foreach (var (item, count) in _barCountItems)
+                item.IsChecked = graphics.VisualizerBarCount == count;
+        }
+
+        private static string GetLocalizedString(string key, string fallback) =>
+            Application.Current?.TryFindResource(key) as string ?? fallback;
+
+        private void SetSpectrumType(SpectrumDisplayType type)
+        {
+            SettingsManager.Instance.Graphics.SpectrumType = type;
+            SettingsManager.Instance.SaveGraphics();
+            PlayerService.Instance.RefreshSpectrumControls();
+            RefreshContextMenuLabelsAndChecks();
+        }
+
+        private void SetSpectrumBarCount(int count)
+        {
+            SettingsManager.Instance.Graphics.VisualizerBarCount = count;
+            SettingsManager.Instance.SaveGraphics();
+            PlayerService.Instance.RefreshSpectrumControls();
+            RefreshContextMenuLabelsAndChecks();
+        }
+
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
             _lastFadeTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
-            _fadeTimer.Start();
+            SubscribeRendering();
+            _needsRedraw = true;
+            InvalidateVisual();
         }
 
-        private void SpectrumControl_Unloaded(object sender, RoutedEventArgs e)
+        private void OnUnloaded(object sender, RoutedEventArgs e)
         {
-            _fadeTimer.Stop();
+            UnsubscribeRendering();
         }
 
-        private void FadeTimer_Tick(object? sender, EventArgs e)
+        private void SubscribeRendering()
         {
+            if (_isRenderingSubscribed) return;
+            CompositionTarget.Rendering += CompositionTarget_Rendering;
+            _isRenderingSubscribed = true;
+        }
+
+        private void UnsubscribeRendering()
+        {
+            if (!_isRenderingSubscribed) return;
+            CompositionTarget.Rendering -= CompositionTarget_Rendering;
+            _isRenderingSubscribed = false;
+        }
+
+        public void SetBarCount(int count)
+        {
+            int clamped = Math.Clamp(count, MinimumConfiguredBarCount, MaximumBarCount);
+            if (clamped == _barCount) return;
+
+            _barCount = clamped;
+            _needsRedraw = true;
+            InvalidateVisual();
+        }
+
+        public void UpdateSpectrum(ReadOnlySpan<float> spectrum, ReadOnlySpan<float> peaks, int count)
+        {
+            if (!Dispatcher.CheckAccess())
+            {
+                float[] specCopy = new float[Math.Min(count, _barCount)];
+                float[] peakCopy = new float[Math.Min(count, _barCount)];
+                spectrum[..specCopy.Length].CopyTo(specCopy);
+                peaks[..peakCopy.Length].CopyTo(peakCopy);
+                Dispatcher.BeginInvoke(() => UpdateSpectrum(specCopy, peakCopy, specCopy.Length));
+                return;
+            }
+
+            if (!IsVisible || Visibility != Visibility.Visible) return;
+
+            int len = Math.Clamp(count, 0, _barCount);
+            if (len <= 0) return;
+
+            spectrum[..len].CopyTo(_spectrumValues);
+            peaks[..len].CopyTo(_peakValues);
+
+            if (len < _barCount)
+            {
+                Array.Clear(_spectrumValues, len, _barCount - len);
+                Array.Clear(_peakValues, len, _barCount - len);
+            }
+
+            _needsRedraw = true;
+        }
+
+        private void CompositionTarget_Rendering(object? sender, EventArgs e)
+        {
+            if (!IsVisible || Visibility != Visibility.Visible)
+                return;
+
             long now = System.Diagnostics.Stopwatch.GetTimestamp();
             double elapsedSeconds = System.Diagnostics.Stopwatch.GetElapsedTime(_lastFadeTimestamp, now).TotalSeconds;
+            if (elapsedSeconds > 0.5) elapsedSeconds = 0.016;
             _lastFadeTimestamp = now;
 
-            bool isPlaying = SettingsManager.Instance.Config.IsVisualizerEnabled &&
-                             Services.PlayerService.Instance.IsPlaying;
+            var graphics = SettingsManager.Instance.Graphics;
+            bool isPlaying = graphics.IsVisualizerEnabled && Services.PlayerService.Instance.IsPlaying;
+
             double target = isPlaying ? 1.0 : 0.0;
-            double responseTime = isPlaying ? 0.06 : 0.16;
+            double responseTime = isPlaying ? 0.06 : 0.12;
             double amount = 1.0 - Math.Exp(-elapsedSeconds / responseTime);
+
             double previousFade = _fadeMultiplier;
             _fadeMultiplier += (target - _fadeMultiplier) * amount;
 
             if (Math.Abs(target - _fadeMultiplier) < 0.005)
                 _fadeMultiplier = target;
 
-            if (_hasSpectrumData && Math.Abs(previousFade - _fadeMultiplier) > 0.0001)
-                ApplySpectrumValues();
+            bool isFading = Math.Abs(previousFade - _fadeMultiplier) > 0.0001;
+            if (isFading || _needsRedraw)
+            {
+                _needsRedraw = false;
+                InvalidateVisual();
+            }
         }
 
-        private void SetupPlot()
+        protected override void OnRender(DrawingContext dc)
         {
-            if (!SettingsManager.Instance.Config.IsVisualizerEnabled)
-                return;
-
+#if DEBUG
+            long renderStart = System.Diagnostics.Stopwatch.GetTimestamp();
+            if (_lastRenderTimestamp != 0)
+            {
+                double frameGapMs = System.Diagnostics.Stopwatch.GetElapsedTime(_lastRenderTimestamp, renderStart).TotalMilliseconds;
+                if (frameGapMs > _maxFrameGapMs)
+                    _maxFrameGapMs = frameGapMs;
+            }
+            _lastRenderTimestamp = renderStart;
+#endif
             try
             {
-                var config = SettingsManager.Instance.Config;
-                int count = BarCount;
+                base.OnRender(dc);
 
-                SpectrumPlot.Plot.Clear();
+                double width = ActualWidth;
+                double height = ActualHeight;
 
-                myBars = null;
-                _peakBars = null;
-                _topPeakBars = null;
-                _bottomPeakBars = null;
-                _lineSegments.Clear();
-                _peakLineSegments.Clear();
-                _lineSegmentValues.Clear();
-                _peakLineSegmentValues.Clear();
-                _lineSegmentStartIndices.Clear();
+                if (width <= 0 || height <= 0 || _barCount <= 0) return;
 
-                _lineValues = new double[count];
-                _linePeakValues = new double[count];
-                Array.Fill(_lineValues, 0.01);
-                Array.Fill(_linePeakValues, 0.01);
-
-                if (config.SpectrumType == SpectrumDisplayType.Line)
+                if (!IsFullScreenSpectrum && _backgroundBrush != Brushes.Transparent)
                 {
-                    int segmentCount = Math.Min(count - 1, MaximumLineGradientSegments);
-                    for (int segmentIndex = 0; segmentIndex < segmentCount; segmentIndex++)
-                    {
-                        int startIndex = segmentIndex * (count - 1) / segmentCount;
-                        int endIndex = (segmentIndex + 1) * (count - 1) / segmentCount + 1;
-                        int segmentLength = endIndex - startIndex;
-                        double[] segmentPositions = new double[segmentLength];
-                        double[] segmentValues = new double[segmentLength];
-                        double[] peakSegmentValues = new double[segmentLength];
-
-                        for (int i = 0; i < segmentLength; i++)
-                        {
-                            int dataIndex = startIndex + i;
-                            segmentPositions[i] = dataIndex;
-                            segmentValues[i] = _lineValues[dataIndex];
-                            peakSegmentValues[i] = _linePeakValues[dataIndex];
-                        }
-
-                        var segment = SpectrumPlot.Plot.Add.Scatter(segmentPositions, segmentValues);
-                        var peakSegment = SpectrumPlot.Plot.Add.Scatter(segmentPositions, peakSegmentValues);
-                        segment.MarkerSize = 0;
-                        peakSegment.MarkerSize = 0;
-
-                        _lineSegments.Add(segment);
-                        _peakLineSegments.Add(peakSegment);
-                        _lineSegmentValues.Add(segmentValues);
-                        _peakLineSegmentValues.Add(peakSegmentValues);
-                        _lineSegmentStartIndices.Add(startIndex);
-                    }
-                }
-                else if (config.SpectrumType == SpectrumDisplayType.CenteredBars)
-                {
-                    _topPeakBars = SpectrumPlot.Plot.Add.Bars(_linePeakValues);
-                    _bottomPeakBars = SpectrumPlot.Plot.Add.Bars(_linePeakValues);
-                    myBars = SpectrumPlot.Plot.Add.Bars(_lineValues);
-
-                    for (int i = 0; i < count; i++)
-                    {
-                        myBars.Bars[i].Position = i;
-                        myBars.Bars[i].Size = 0.78;
-
-                        _topPeakBars.Bars[i].Position = i;
-                        _topPeakBars.Bars[i].Size = 0.78;
-
-                        _bottomPeakBars.Bars[i].Position = i;
-                        _bottomPeakBars.Bars[i].Size = 0.78;
-                    }
-                }
-                else
-                {
-                    _peakBars = SpectrumPlot.Plot.Add.Bars(_linePeakValues);
-                    myBars = SpectrumPlot.Plot.Add.Bars(_lineValues);
-
-                    for (int i = 0; i < count; i++)
-                    {
-                        myBars.Bars[i].Position = i;
-                        myBars.Bars[i].ValueBase = 0;
-                        myBars.Bars[i].Size = 0.78;
-
-                        _peakBars.Bars[i].Position = i;
-                        _peakBars.Bars[i].ValueBase = 0;
-                        _peakBars.Bars[i].Size = 0.78;
-                    }
+                    dc.DrawRectangle(_backgroundBrush, null, new Rect(0, 0, width, height));
                 }
 
-                SpectrumPlot.Plot.HideGrid();
-                SpectrumPlot.Plot.HideAxesAndGrid();
-                SpectrumPlot.Plot.Axes.SetLimitsY(
-                    config.SpectrumType == SpectrumDisplayType.CenteredBars ? -1.0 : 0.0,
-                    1.0);
-                SpectrumPlot.Plot.Axes.SetLimitsX(0, count);
-                SpectrumPlot.Plot.Axes.Top.FrameLineStyle.Width = 0;
-                SpectrumPlot.Plot.Axes.Right.FrameLineStyle.Width = 0;
-                SpectrumPlot.Plot.Axes.Left.FrameLineStyle.Width = 0;
-                SpectrumPlot.Plot.Axes.Bottom.FrameLineStyle.Width = 0;
-                SpectrumPlot.UserInputProcessor.IsEnabled = false;
-                SpectrumPlot.IsEnabled = false;
-                ApplyColors();
+                var displayType = SettingsManager.Instance.Graphics.SpectrumType;
 
-                if (_hasSpectrumData)
-                    ApplySpectrumValues();
-                else
-                    SpectrumPlot.Refresh();
+                switch (displayType)
+                {
+                    case SpectrumDisplayType.CenteredBars:
+                        DrawCenteredBars(dc, width, height);
+                        break;
+                    case SpectrumDisplayType.Line:
+                        DrawLineSpectrum(dc, width, height);
+                        break;
+                    case SpectrumDisplayType.Bars:
+                    default:
+                        DrawStandardBars(dc, width, height);
+                        break;
+                }
             }
-            catch (Exception ex)
+            finally
             {
-                System.Diagnostics.Debug.WriteLine($"SetupPlot Error: {ex.Message}");
+#if DEBUG
+                double elapsedMs = System.Diagnostics.Stopwatch.GetElapsedTime(renderStart).TotalMilliseconds;
+                _renderFrames++;
+                _totalRenderMs += elapsedMs;
+                if (elapsedMs > _maxRenderMs)
+                    _maxRenderMs = elapsedMs;
+
+                long now = System.Diagnostics.Stopwatch.GetTimestamp();
+                double windowSeconds = System.Diagnostics.Stopwatch.GetElapsedTime(_fpsReportTimestamp, now).TotalSeconds;
+                if (windowSeconds >= 1.0)
+                {
+                    double fps = _renderFrames / windowSeconds;
+                    double avgMs = _renderFrames > 0 ? _totalRenderMs / _renderFrames : 0.0;
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"[Spectrum FPS] fps={fps:F1}, avgRender={avgMs:F2}ms, maxRender={_maxRenderMs:F2}ms, maxFrameGap={_maxFrameGapMs:F2}ms, bars={_barCount}");
+
+                    _renderFrames = 0;
+                    _totalRenderMs = 0.0;
+                    _maxRenderMs = 0.0;
+                    _maxFrameGapMs = 0.0;
+                    _fpsReportTimestamp = now;
+                }
+#endif
             }
         }
 
-        private static void ApplyBarPlotColors(
-            ScottPlot.Plottables.BarPlot? bars,
-            bool useGradient,
-            System.Windows.Media.Color startColor,
-            System.Windows.Media.Color endColor,
-            ScottPlot.Color solidColor)
+        private void DrawStandardBars(DrawingContext dc, double width, double height)
         {
-            if (bars == null)
-                return;
-
-            int barCount = bars.Bars.Count;
-
-            for (int i = 0; i < barCount; i++)
+            const double totalSpacingRatio = 0.25;
+            double slotWidth = width / _barCount;
+            double barWidth = Math.Max(1.0, slotWidth * (1.0 - totalSpacingRatio));
+            double spacing = slotWidth * totalSpacingRatio;
+            const double peakHeight = 2.0;
+            for (int i = 0; i < _barCount; i++)
             {
-                double t = barCount == 1 ? 0 : (double)i / (barCount - 1);
-                ScottPlot.Color plotColor = useGradient
-                    ? ToScottPlotColor(InterpolateColor(startColor, endColor, t))
-                    : solidColor;
+                double x = i * slotWidth + spacing * 0.5;
 
-                bars.Bars[i].FillColor = plotColor;
-                bars.Bars[i].LineStyle.Color = plotColor;
-                bars.Bars[i].LineStyle.Width = 0;
+                double val = Math.Clamp(_spectrumValues[i], 0.0f, 1.0f) * _fadeMultiplier;
+                double barHeight = val * height;
+                double y = height - barHeight;
+                dc.DrawRectangle(_barBrush, null, new Rect(x, y, barWidth, barHeight));
+
+                double peakVal = Math.Clamp(_peakValues[i], 0.0f, 1.0f) * _fadeMultiplier;
+                double peakY = Math.Max(0.0, height - (peakVal * height) - peakHeight);
+                dc.DrawRectangle(_peakBrush, null, new Rect(x, peakY, barWidth, peakHeight));
             }
         }
 
-        private static System.Windows.Media.Color ParseHexColor(string? value, System.Windows.Media.Color fallback)
+        private void DrawCenteredBars(DrawingContext dc, double width, double height)
         {
-            if (string.IsNullOrWhiteSpace(value))
+            double centerY = height * 0.5;
+            const double totalSpacingRatio = 0.25;
+            double slotWidth = width / _barCount;
+            double barWidth = Math.Max(1.0, slotWidth * (1.0 - totalSpacingRatio));
+            double spacing = slotWidth * totalSpacingRatio;
+            const double peakHeight = 2.0;
+            for (int i = 0; i < _barCount; i++)
             {
-                return fallback;
+                double x = i * slotWidth + spacing * 0.5;
+
+                double val = Math.Clamp(_spectrumValues[i], 0.0f, 1.0f) * _fadeMultiplier;
+                double halfBarHeight = (val * height) * 0.5;
+                dc.DrawRectangle(_barBrush, null, new Rect(x, centerY - halfBarHeight, barWidth, halfBarHeight * 2.0));
+
+                double peakVal = Math.Clamp(_peakValues[i], 0.0f, 1.0f) * _fadeMultiplier;
+                double peakDist = (peakVal * height) * 0.5;
+
+                dc.DrawRectangle(_peakBrush, null, new Rect(x, centerY - peakDist - peakHeight, barWidth, peakHeight));
+                dc.DrawRectangle(_peakBrush, null, new Rect(x, centerY + peakDist, barWidth, peakHeight));
+            }
+        }
+
+        private void DrawLineSpectrum(DrawingContext dc, double width, double height)
+        {
+            if (_barCount < 2) return;
+
+            using (var context = _lineGeometry.Open())
+            {
+                double slotWidth = width / (_barCount - 1);
+
+                for (int i = 0; i < _barCount; i++)
+                {
+                    double x = i * slotWidth;
+                    double val = Math.Clamp(_spectrumValues[i], 0.0f, 1.0f) * _fadeMultiplier;
+                    double y = height - (val * height);
+
+                    if (i == 0)
+                        context.BeginFigure(new Point(x, y), isFilled: false, isClosed: false);
+                    else
+                        context.LineTo(new Point(x, y), isStroked: true, isSmoothJoin: true);
+                }
+            }
+            dc.DrawGeometry(null, _linePen, _lineGeometry);
+        }
+
+        public void RefreshColors()
+        {
+            var graphics = SettingsManager.Instance.Graphics;
+
+            if (graphics.UseSpectrumGradient)
+            {
+                var startColor = ParseHexColor(graphics.SpectrumGradientStartColor, Colors.White);
+                var endColor = ParseHexColor(graphics.SpectrumGradientEndColor, Colors.Black);
+                var gradientBrush = new LinearGradientBrush(startColor, endColor, new Point(0, 0), new Point(1, 0));
+                gradientBrush.Freeze();
+                _barBrush = gradientBrush;
+            }
+            else if (Application.Current?.Resources["AccentBrush"] is Brush accentBrush)
+            {
+                _barBrush = accentBrush;
+            }
+            else
+            {
+                _barBrush = Brushes.DeepSkyBlue;
             }
 
-            var normalized = value.Trim();
-            if (!normalized.StartsWith('#'))
+            _peakBrush = _barBrush;
+
+            var pen = new Pen(_barBrush, 2.0);
+            pen.Freeze();
+            _linePen = pen;
+
+            if (IsFullScreenSpectrum || !string.IsNullOrEmpty(graphics.CustomBackgroundPath))
             {
-                normalized = $"#{normalized}";
+                _backgroundBrush = Brushes.Transparent;
+            }
+            else if (Application.Current?.Resources["TertiaryBackgroundBrush"] is Brush bgBrush)
+            {
+                _backgroundBrush = bgBrush;
+            }
+            else
+            {
+                _backgroundBrush = Brushes.Black;
             }
 
+            _needsRedraw = true;
+            InvalidateVisual();
+        }
+
+        public void ClearSpectrum()
+        {
+            Array.Clear(_spectrumValues, 0, _spectrumValues.Length);
+            Array.Clear(_peakValues, 0, _peakValues.Length);
+            _needsRedraw = true;
+            InvalidateVisual();
+        }
+
+        public void RefreshDisplayType()
+        {
+            _needsRedraw = true;
+            InvalidateVisual();
+        }
+
+        private static Color ParseHexColor(string? value, Color fallback)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return fallback;
             try
             {
-                return (System.Windows.Media.Color)ColorConverter.ConvertFromString(normalized);
+                var normalized = value.Trim();
+                if (!normalized.StartsWith('#')) normalized = $"#{normalized}";
+                return (Color)ColorConverter.ConvertFromString(normalized);
             }
             catch
             {
                 return fallback;
             }
         }
-
-        private static System.Windows.Media.Color InterpolateColor(System.Windows.Media.Color start, System.Windows.Media.Color end, double t)
-        {
-            if (t < 0) t = 0;
-            if (t > 1) t = 1;
-
-            byte a = (byte)(start.A + (end.A - start.A) * t);
-            byte r = (byte)(start.R + (end.R - start.R) * t);
-            byte g = (byte)(start.G + (end.G - start.G) * t);
-            byte b = (byte)(start.B + (end.B - start.B) * t);
-
-            return System.Windows.Media.Color.FromArgb(a, r, g, b);
-        }
-
-        private static ScottPlot.Color ToScottPlotColor(System.Windows.Media.Color color)
-        {
-            int argb = (color.A << 24) | (color.R << 16) | (color.G << 8) | color.B;
-            return ScottPlot.Color.FromARGB(argb);
-        }
-
-        private void ApplyColors()
-        {
-            var config = SettingsManager.Instance.Config;
-
-            if (!string.IsNullOrEmpty(config.CustomBackgroundPath))
-            {
-                SpectrumPlot.Plot.FigureBackground.Color = ScottPlot.Colors.Transparent;
-                SpectrumPlot.Plot.DataBackground.Color = ScottPlot.Colors.Transparent;
-            }
-            else
-            {
-                if (Application.Current.Resources["TertiaryBackgroundBrush"] is System.Windows.Media.SolidColorBrush bgBrush)
-                {
-                    var c = bgBrush.Color;
-
-                    int argb = (c.A << 24) | (c.R << 16) | (c.G << 8) | c.B;
-
-                    SpectrumPlot.Plot.FigureBackground.Color = ScottPlot.Color.FromARGB(argb);
-                    SpectrumPlot.Plot.DataBackground.Color = ScottPlot.Color.FromARGB(argb);
-                }
-                else
-                {
-                    SpectrumPlot.Plot.FigureBackground.Color = ScottPlot.Colors.Black;
-                    SpectrumPlot.Plot.DataBackground.Color = ScottPlot.Colors.Black;
-                }
-            }
-
-            ScottPlot.Color accentColor = GetAccentPlotColor();
-            bool useGradient = config.UseSpectrumGradient;
-            var startColor = ParseHexColor(config.SpectrumGradientStartColor, System.Windows.Media.Colors.DeepSkyBlue);
-            var endColor = ParseHexColor(config.SpectrumGradientEndColor, System.Windows.Media.Colors.Violet);
-
-            ApplyBarPlotColors(myBars, useGradient, startColor, endColor, accentColor);
-            ApplyBarPlotColors(_peakBars, useGradient, startColor, endColor, accentColor);
-            ApplyBarPlotColors(_topPeakBars, useGradient, startColor, endColor, accentColor);
-            ApplyBarPlotColors(_bottomPeakBars, useGradient, startColor, endColor, accentColor);
-
-            if (_lineSegments.Count > 0 && _peakLineSegments.Count > 0)
-            {
-                for (int i = 0; i < _lineSegments.Count; i++)
-                {
-                    double t = (double)i / Math.Max(1, _lineSegments.Count - 1);
-                    ScottPlot.Color plotColor = useGradient
-                        ? ToScottPlotColor(InterpolateColor(startColor, endColor, t))
-                        : accentColor;
-                    _lineSegments[i].Color = plotColor;
-                    _peakLineSegments[i].Color = plotColor;
-                    _lineSegments[i].LineWidth = 1.5f;
-                    _peakLineSegments[i].LineWidth = 1.0f;
-                }
-            }
-
-            SpectrumPlot.Refresh();
-        }
-
-        /// <summary>
-        /// Обновляет цвета спектра при смене темы или цвета акцента
-        /// </summary>
-        public void RefreshColors()
-        {
-            if (SpectrumPlot == null) return;
-
-            ApplyColors();
-            System.Diagnostics.Debug.WriteLine("SpectrumControl colors refreshed");
-        }
-        public void UpdateSpectrum(double[] spectrumData, double[] peakData, int incomingCount)
-        {
-            if (!IsVisible || Visibility != Visibility.Visible) return;
-            if (spectrumData == null || peakData == null) return;
-
-            try
-            {
-                _latestSampleCount = Math.Min(Math.Min(incomingCount, BarCount), Math.Min(spectrumData.Length, peakData.Length));
-                if (_latestSampleCount <= 0)
-                    return;
-
-                _latestSpectrumValues = spectrumData;
-                _latestPeakValues = peakData;
-                _hasSpectrumData = true;
-                ApplySpectrumValues();
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"UpdateSpectrum Error: {ex.Message}");
-            }
-        }
-
-        private void ApplySpectrumValues()
-        {
-            try
-            {
-                int count = Math.Min(_latestSampleCount, BarCount);
-                if (count <= 0)
-                    return;
-
-                var displayType = SettingsManager.Instance.Config.SpectrumType;
-                double fade = _fadeMultiplier;
-                double peakCapOffset = 0.03 * fade;
-
-                if (displayType == SpectrumDisplayType.CenteredBars)
-                {
-                    if (myBars == null || _topPeakBars == null || _bottomPeakBars == null)
-                        return;
-
-                    int maxBars = Math.Min(count, Math.Min(myBars.Bars.Count, Math.Min(_topPeakBars.Bars.Count, _bottomPeakBars.Bars.Count)));
-                    for (int i = 0; i < maxBars; i++)
-                    {
-                        double value = _latestSpectrumValues[i] * fade;
-                        double peak = _latestPeakValues[i] * fade;
-
-                        myBars.Bars[i].Value = value;
-                        myBars.Bars[i].ValueBase = -value;
-                        _topPeakBars.Bars[i].Value = peak + peakCapOffset;
-                        _topPeakBars.Bars[i].ValueBase = peak;
-                        _bottomPeakBars.Bars[i].Value = -peak;
-                        _bottomPeakBars.Bars[i].ValueBase = -(peak + peakCapOffset);
-                    }
-                }
-                else if (displayType == SpectrumDisplayType.Line && _lineSegments.Count > 0)
-                {
-                    int lineCount = Math.Min(count, Math.Min(_lineValues.Length, _linePeakValues.Length));
-                    for (int i = 0; i < lineCount; i++)
-                    {
-                        double value = _latestSpectrumValues[i] * fade;
-                        double peak = _latestPeakValues[i] * fade;
-
-                        _lineValues[i] = value;
-                        _linePeakValues[i] = peak;
-                    }
-
-                    for (int segmentIndex = 0; segmentIndex < _lineSegmentValues.Count; segmentIndex++)
-                    {
-                        int startIndex = _lineSegmentStartIndices[segmentIndex];
-                        double[] segmentValues = _lineSegmentValues[segmentIndex];
-                        double[] peakSegmentValues = _peakLineSegmentValues[segmentIndex];
-
-                        for (int i = 0; i < segmentValues.Length; i++)
-                        {
-                            int dataIndex = startIndex + i;
-                            segmentValues[i] = _lineValues[dataIndex];
-                            peakSegmentValues[i] = _linePeakValues[dataIndex];
-                        }
-                    }
-                }
-                else if (myBars != null && _peakBars != null)
-                {
-                    int maxBars = Math.Min(count, Math.Min(myBars.Bars.Count, _peakBars.Bars.Count));
-                    for (int i = 0; i < maxBars; i++)
-                    {
-                        myBars.Bars[i].Value = _latestSpectrumValues[i] * fade;
-                        _peakBars.Bars[i].Value = _latestPeakValues[i] * fade;
-                    }
-                }
-
-                SpectrumPlot.Refresh();
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"ApplySpectrumValues Error: {ex.Message}");
-            }
-        }
-        public void ResetPeaks()
-        {
-            for (int i = 0; i < BarCount; i++)
-            {
-                _peakValues[i] = 0.01;
-                _smoothedValues[i] = 0.01;
-            }
-        }
-
-        public void ClearSpectrum()
-        {
-            if (myBars == null && _lineSegments.Count == 0) return;
-
-            if (_lineSegments.Count > 0)
-            {
-                Array.Fill(_lineValues, 0.01);
-                Array.Fill(_linePeakValues, 0.01);
-                for (int segmentIndex = 0; segmentIndex < _lineSegmentValues.Count; segmentIndex++)
-                {
-                    Array.Fill(_lineSegmentValues[segmentIndex], 0.01);
-                    Array.Fill(_peakLineSegmentValues[segmentIndex], 0.01);
-                }
-
-                SpectrumPlot.Refresh();
-                return;
-            }
-
-            for (int i = 0; i < BarCount; i++)
-            {
-                if (myBars != null && _peakBars != null)
-                {
-                    myBars.Bars[i].Value = 0.01;
-                    _peakBars.Bars[i].Value = 0.01;
-                }
-                else if (_topPeakBars != null && _bottomPeakBars != null)
-                {
-                    myBars?.Bars[i].Value = 0.01;
-                    myBars?.Bars[i].ValueBase = -0.01;
-                    _topPeakBars?.Bars[i].Value = 0.02;
-                    _topPeakBars?.Bars[i].ValueBase = 0.01;
-                    _bottomPeakBars?.Bars[i].Value = -0.01;
-                    _bottomPeakBars?.Bars[i].ValueBase = -0.02;
-                }
-            }
-            SpectrumPlot.Refresh();
-        }
-
-        public void RefreshDisplayType()
-        {
-            SetupPlot();
-        }
-
-        public void SetBarCount(int count)
-        {
-            if (count <= 0)
-                return;
-
-            count = Math.Min(count, MaximumBarCount);
-            if (count == _barCount)
-                return;
-
-            _barCount = count;
-            _smoothedValues = new double[_barCount];
-            _peakValues = new double[_barCount];
-            var resizedSpectrumValues = new double[_barCount];
-            var resizedPeakValues = new double[_barCount];
-            Array.Copy(_latestSpectrumValues, resizedSpectrumValues, Math.Min(_latestSpectrumValues.Length, _barCount));
-            Array.Copy(_latestPeakValues, resizedPeakValues, Math.Min(_latestPeakValues.Length, _barCount));
-            _latestSpectrumValues = resizedSpectrumValues;
-            _latestPeakValues = resizedPeakValues;
-            _latestSampleCount = Math.Min(_latestSampleCount, _barCount);
-
-            for (int i = 0; i < _barCount; i++)
-            {
-                _smoothedValues[i] = 0.02;
-                _peakValues[i] = 0.02;
-            }
-
-            SetupPlot();
-        }
-
-        private static ScottPlot.Color GetAccentPlotColor()
-        {
-            if (Application.Current.Resources["AccentBrush"] is System.Windows.Media.SolidColorBrush accent)
-            {
-                var color = accent.Color;
-                return ScottPlot.Color.FromARGB((color.A << 24) | (color.R << 16) | (color.G << 8) | color.B);
-            }
-
-            return ScottPlot.Colors.LimeGreen;
-        }
     }
+
     public enum SpectrumDisplayType
     {
         Bars,
@@ -555,5 +466,4 @@ namespace QAMP.Visualization
     {
         Horizontal
     }
-
 }

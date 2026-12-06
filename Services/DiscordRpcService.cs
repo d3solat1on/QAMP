@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using DiscordRPC;
 using QAMP.Models;
 
@@ -24,7 +23,7 @@ namespace QAMP.Services
 
         public static void UpdatePresence(string title, string artist, string album, bool isPlaying, TimeSpan duration, TimeSpan position)
         {
-            if (SettingsManager.Instance.Config.EnableDiscordRpc == false)
+            if (SettingsManager.Instance.System.EnableDiscordRpc == false)
             {
                 ClearPresence();
                 return;
@@ -61,7 +60,7 @@ namespace QAMP.Services
             {
                 string? coverUrl = await GetCachedAlbumCoverUrlAsync(artist, album);
                 if (updateVersion != Interlocked.Read(ref _presenceUpdateVersion) ||
-                    !SettingsManager.Instance.Config.EnableDiscordRpc ||
+                    !SettingsManager.Instance.System.EnableDiscordRpc ||
                     _client == null || !_client.IsInitialized ||
                     string.Equals(coverUrl, currentCoverUrl, StringComparison.Ordinal))
                 {

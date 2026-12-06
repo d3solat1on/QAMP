@@ -10,7 +10,7 @@ namespace QAMP.Windows
     {
         private void LoadCurrentHotkeys()
         {
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Hotkeys;
             if (config?.Hotkeys == null) return;
 
             UpdateHotkeyTextBox(TbKeyPlayPause, HotkeyAction.TogglePlayPause);
@@ -29,7 +29,7 @@ namespace QAMP.Windows
 
         private static void UpdateHotkeyTextBox(TextBox textBox, HotkeyAction action)
         {
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Hotkeys;
             var hotkey = config.Hotkeys.FirstOrDefault(h => h.Action == action);
 
             if (hotkey != null)
@@ -76,7 +76,7 @@ namespace QAMP.Windows
             else if (currentTextBox == TbOpenConsole) targetAction = HotkeyAction.OpenConsole;
             else return;
 
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Hotkeys;
             var duplicate = config.Hotkeys.FirstOrDefault(h =>
                 h.Key == pressedKey && h.Modifiers == modifiers && h.Action != targetAction);
 
@@ -99,7 +99,7 @@ namespace QAMP.Windows
                 config.Hotkeys.Add(new HotkeyItem(targetAction, pressedKey, modifiers));
             }
 
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveHotkeys();
             UpdateHotkeyTextBox(currentTextBox, targetAction);
             e.Handled = true;
         }

@@ -12,18 +12,18 @@ namespace QAMP.Windows
         {
             if (isInitializing) return;
 
-            var config = SettingsManager.Instance.Config;
+            GraphicsSettings config = SettingsManager.Instance.Graphics;
             config.UseAdaptiveGradients = AdaptiveGradientsRadio.IsChecked ?? false;
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveGraphics();
         }
 
         private void GradientToggle_Changed(object sender, RoutedEventArgs e)
         {
             if (isInitializing) return;
 
-            var config = SettingsManager.Instance.Config;
+            GraphicsSettings config = SettingsManager.Instance.Graphics;
             config.UseSpectrumGradient = GradientEnabled.IsChecked ?? false;
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveGraphics();
             PlayerService.Instance.RefreshSpectrumControls();
         }
 
@@ -31,7 +31,7 @@ namespace QAMP.Windows
         {
             if (isInitializing) return;
 
-            var config = SettingsManager.Instance.Config;
+            GraphicsSettings config = SettingsManager.Instance.Graphics;
             switch (sender)
             {
                 case RadioButton radio when radio == SpectrumBarsRadio:
@@ -45,7 +45,7 @@ namespace QAMP.Windows
                     break;
             }
 
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveGraphics();
             PlayerService.Instance.RefreshSpectrumControls();
         }
 
@@ -58,7 +58,7 @@ namespace QAMP.Windows
                 return;
 
             int count = (int)e.NewValue;
-            var config = SettingsManager.Instance.Config;
+            GraphicsSettings config = SettingsManager.Instance.Graphics;
             if (config.VisualizerBarCount == count)
                 return;
 
@@ -70,7 +70,7 @@ namespace QAMP.Windows
         {
             if (isInitializing) return;
 
-            var config = SettingsManager.Instance.Config;
+            GraphicsSettings config = SettingsManager.Instance.Graphics;
             config.SpectrumGradientStartColor = SpectrumGradientStartColorTextBox.Text.Trim();
             config.SpectrumGradientEndColor = SpectrumGradientEndColorTextBox.Text.Trim();
 
@@ -80,7 +80,7 @@ namespace QAMP.Windows
             if (!isValidStart || !isValidEnd)
                 return;
 
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveGraphics();
             PlayerService.Instance.RefreshSpectrumControls();
         }
 
@@ -108,10 +108,10 @@ namespace QAMP.Windows
         {
             if (isInitializing) return;
 
-            var config = SettingsManager.Instance.Config;
+            GraphicsSettings config = SettingsManager.Instance.Graphics;
             config.IsVisualizerEnabled = VisualizerEnabled.IsChecked ?? false;
             PlayerService.Instance.RefreshSpectrumControls();
-            SettingsManager.Instance.Save();
+            SettingsManager.Instance.SaveGraphics();
         }
     }
 }

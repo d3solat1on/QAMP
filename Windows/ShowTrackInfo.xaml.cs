@@ -45,7 +45,7 @@ namespace QAMP.Windows
             Loaded += ShowTrackInfo_Loaded;
             KeyDown += (s, e) =>
             {
-                var config = SettingsManager.Instance.Config;
+                var config = SettingsManager.Instance.Hotkeys;
                 if (config?.Hotkeys == null) return;
 
                 var targetHotkey = config.Hotkeys.FirstOrDefault(h => h.Action == HotkeyAction.ShowTrackInfo);
@@ -235,6 +235,15 @@ namespace QAMP.Windows
                 file.Tag.Composers = [_track.Composer ?? string.Empty];
                 file.Tag.Track = _track.TrackNumber > 0 ? (uint)_track.TrackNumber : 0;
                 file.Tag.BeatsPerMinute = _track.BPM > 0 ? (uint)_track.BPM : 0;
+                file.Tag.Track = _track.TrackNumber > 0 ? (uint)_track.TrackNumber : 0;
+                file.Tag.TrackCount = _track.TrackCount > 0 ? (uint)_track.TrackCount : 0;
+                file.Tag.Disc = _track.DiscNumber > 0 ? (uint)_track.DiscNumber : 0;
+                file.Tag.DiscCount = _track.DiscCount > 0 ? (uint)_track.DiscCount : 0;
+
+                file.Tag.Copyright = _track.Copyright ?? string.Empty;
+                file.Tag.Grouping = _track.Grouping ?? string.Empty;
+                file.Tag.Conductor = _track.Conductor ?? string.Empty;
+                file.Tag.ISRC = _track.ISRC ?? string.Empty;
 
                 if (_track.Year > 0)
                     file.Tag.Year = (uint)_track.Year;

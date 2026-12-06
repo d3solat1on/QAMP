@@ -54,9 +54,7 @@ namespace QAMP.Services
         // Buffer
         private readonly float[] _nativeSpectrumBuffer = new float[SpectrumControl.MaximumBarCount];
         private readonly float[] _nativePeakBuffer = new float[SpectrumControl.MaximumBarCount];
-        private readonly double[] _scottPlotBuffer = new double[SpectrumControl.MaximumBarCount];
-        private readonly double[] _scottPlotPeakBuffer = new double[SpectrumControl.MaximumBarCount];
-        private readonly float[] _fftBuffer = new float[512]; // buffer for FFT data
+        private readonly float[] _fftBuffer = new float[512]; 
 
         // События
         public event Action<Track>? TrackChanged;
@@ -154,7 +152,7 @@ namespace QAMP.Services
 
             EqGains = new float[10];
 
-            var config = SettingsManager.Instance.Config;
+            var config = SettingsManager.Instance.Audio;
             if (config.EqualizerGains != null)
             {
                 for (int i = 0; i < config.EqualizerGains.Length && i < EqGains.Length; i++)

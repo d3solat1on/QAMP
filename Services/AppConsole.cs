@@ -7,7 +7,6 @@ using System.Windows;
 using System.Windows.Media;
 using QAMP.Models;
 using QAMP.ViewModels;
-using QAMP.Visualization;
 
 namespace QAMP.Services;
 
@@ -395,7 +394,7 @@ public class AppConsole
             case "lyricsmode":
                 if (Application.Current?.MainWindow is MainWindow mainWindowLyrics)
                 {
-                    mainWindowLyrics.UpdateFromConsole();
+                    mainWindowLyrics.UpdateFromOther();
                 }
                 break;
             case "changeround":
@@ -441,11 +440,6 @@ public class AppConsole
             case "opendatabasefolder":
                 Process.Start("explorer.exe", AppDataManager.AppDataPath);
                 break;
-#if DEBUG
-            case "test":
-                FreeRam();
-                break;
-#endif
             default:
                 Log($"Unknown command: {command}. Type 'help' for available commands.");
                 break;
@@ -454,7 +448,7 @@ public class AppConsole
 
     private static void SetFpsSpectrum(string args)
     {
-        var config = SettingsManager.Instance.Config;
+        var config = SettingsManager.Instance.Graphics;
         if (string.IsNullOrWhiteSpace(args)) return;
         if (int.TryParse(args, out int number))
         {
@@ -467,12 +461,12 @@ public class AppConsole
     }
     private static void GetFpsSpectrum()
     {
-        var config = SettingsManager.Instance.Config;
+        var config = SettingsManager.Instance.Graphics;
         Log($"FPS Spectrum: {config.SpectrumFps}");
     }
     private static void SetBG(string filePath)
     {
-        var config = SettingsManager.Instance.Config;
+        var config = SettingsManager.Instance.Graphics;
         string ext = Path.GetExtension(filePath).ToLowerInvariant();
         if (ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".webp")
         {
@@ -620,12 +614,12 @@ public class AppConsole
             return;
         }
 
-        var config = SettingsManager.Instance.Config;
+        var config = SettingsManager.Instance.Graphics;
         config.SelectedFontName = selectedFont.DisplayName;
 
         FontService.ApplyFontToApplication(selectedFont.Family);
 
-        SettingsManager.Instance.Save();
+        SettingsManager.Instance.SaveGraphics();
         Log($"Font successfully changed to: {selectedFont.DisplayName}");
     }
     private static void GetFonts()
@@ -635,11 +629,11 @@ public class AppConsole
         {
             Log($"{fontOption}");
         }
-        Log($"Current font: {SettingsManager.Instance.Config.SelectedFontName}");
+        Log($"Current font: {SettingsManager.Instance.Graphics.SelectedFontName}");
     }
     private static void CheckUseCustomBG()
     {
-        var config = SettingsManager.Instance.Config;
+        var config = SettingsManager.Instance.Graphics;
         if (config.UseCustomBackground == true)
         {
             config.UseCustomBackground = false;
@@ -651,14 +645,14 @@ public class AppConsole
     }
     private static void ChangeCurrentRound(string args)
     {
-        var config = SettingsManager.Instance.Config;
+        var config = SettingsManager.Instance.Graphics;
         if (string.IsNullOrWhiteSpace(args)) return;
         if (int.TryParse(args, out int parsedRound))
         {
             if (parsedRound >= 0 && parsedRound <= 10)
             {
                 config.CurrentRound = parsedRound;
-                SettingsManager.Instance.Save();
+                SettingsManager.Instance.SaveGraphics();
                 Application.Current.Resources["AppCornerRadius"] = new CornerRadius(parsedRound);
             }
             else
@@ -670,7 +664,7 @@ public class AppConsole
     }
     private static void ChangeAccentColor(string color)
     {
-        var config = SettingsManager.Instance.Config;
+        var config = SettingsManager.Instance.Graphics;
         Color parsedColor;
 
         try
@@ -699,7 +693,7 @@ public class AppConsole
     }
     private static void ChangeFormatLibrary()
     {
-        var config = SettingsManager.Instance.Config;
+        var config = SettingsManager.Instance.Graphics;
         if (config.IsCompactMode == true)
         {
             config.IsCompactMode = false;
@@ -709,14 +703,6 @@ public class AppConsole
             config.IsCompactMode = true;
         }
     }
-#if DEBUG
-    private static void FreeRam()
-    {
-        Log($"Memory usage before cleaning: {MemoryProfiler.GetMemoryUsage()}");
-        MemoryOptimizer.FreeRam();
-        Log($"Memory usage after cleaning: {MemoryProfiler.GetMemoryUsage()}");
-    }
-#endif
     private static void Trackinfo(Track? track)
     {
         if (track == null)
@@ -752,34 +738,52 @@ public class AppConsole
 
     private static void ChangeFontSizeDataGrid(double size)
     {
-        var config = SettingsManager.Instance.Config;
+        var config = SettingsManager.Instance.Graphics;
         config.FontSizeDataGrid = size;
-        SettingsManager.Instance.Save();
+        SettingsManager.Instance.SaveGraphics();
         Application.Current.Resources["FontSizeDataGrid"] = size;
         Log($"New FontSizeDataGrid = {size}");
     }
     private static void ChangeFontSize(double size)
     {
-        var config = SettingsManager.Instance.Config;
+        var config = SettingsManager.Instance.Graphics;
         Application.Current.Resources["FontSize"] = size;
         config.FontSize = size;
-        SettingsManager.Instance.Save();
+        SettingsManager.Instance.SaveGraphics();
         Log($"New FontSize = {size}");
     }
 
     private static async Task ReadConfigAsync()
     {
-        string path = AppDataManager.SettingsPath;
+        var sm = SettingsManager.Instance;
 
+        await DumpConfigFileAsync<SystemSettings>("System", sm.SystemPath);
+        await DumpConfigFileAsync<AudioSettings>("Audio", sm.AudioSettingsPath);
+        await DumpConfigFileAsync<GraphicsSettings>("Graphics", sm.GraphicsSettingsPath);
+        await DumpConfigFileAsync<IconSettings>("Icons", sm.IconSettingsPath);
+        await DumpConfigFileAsync<HotkeysSettings>("Hotkeys", sm.HotkeysSettingsPath);
+    }
+    private static async Task DumpConfigFileAsync<T>(string sectionTitle, string path) where T : class
+    {
+        Log($"--- {sectionTitle} ({path}) ---");
 
         if (!System.IO.File.Exists(path))
         {
-            Log("Path is empty.");
+            Log("File not found.");
             return;
         }
 
-        using System.IO.FileStream openStream = System.IO.File.OpenRead(path);
-        AppSettings? config = await JsonSerializer.DeserializeAsync<AppSettings>(openStream);
+        T? config;
+        try
+        {
+            using System.IO.FileStream openStream = System.IO.File.OpenRead(path);
+            config = await JsonSerializer.DeserializeAsync<T>(openStream);
+        }
+        catch (Exception ex)
+        {
+            Log($"Failed to read: {ex.Message}");
+            return;
+        }
 
         if (config == null)
         {
@@ -787,13 +791,11 @@ public class AppConsole
             return;
         }
 
-
-        PropertyInfo[] properties = typeof(AppSettings).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+        PropertyInfo[] properties = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance);
 
         foreach (PropertyInfo property in properties)
         {
             string name = property.Name;
-
             object? value = property.GetValue(config);
 
             if (value is System.Collections.IEnumerable enumerable && value is not string)
@@ -811,7 +813,6 @@ public class AppConsole
             }
         }
     }
-
     private static async Task EnsurePlaylistsLoadedAsync()
     {
         if (MusicLibrary.Instance.Playlists.Count == 0)
