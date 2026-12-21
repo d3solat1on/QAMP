@@ -57,6 +57,7 @@ namespace QAMP
         }
         private void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
+            IconHelper.UpdateThemeIcon();
             IconHelper.UpdateStateIcon();
             SetMediaControlsEnabled(SettingsManager.Instance.System.EnableSystemMediaControls);
 
@@ -68,6 +69,7 @@ namespace QAMP
             var savedSort = SettingsManager.Instance.System.CurrentPlaylistSort;
             ApplyPlaylistSorting(savedSort);
             ApplyPanelLayout();
+            ChangeSizeSpectrum(SettingsManager.Instance.Graphics.SpectrumHeight);
             ApplyTrackColumnVisibility();
             _ = InitializePlaylistsAndTracksAsync();
         }
@@ -147,6 +149,7 @@ namespace QAMP
             finally
             {
                 MemoryOptimizer.RunAsync(Dispatcher);
+                _initializationCompleted.TrySetResult(true);
             }
         }
 

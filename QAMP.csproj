@@ -26,6 +26,7 @@
     <None Remove="Resources\**\*.png" />
     <None Remove="Resources\**\*.svg" />
     <None Remove="icon\QAMP_icon.ico" />
+    <None Remove="icon\QAMP_Icon_for_white_theme.ico" />
     <None Remove="Resources\Fonts\GOST_A.TTF" />
     <None Remove="icon\QAMP_icon_debug.ico" />
   </ItemGroup>
@@ -35,6 +36,7 @@
     <Resource Include="Resources\**\*.svg" />
     <Resource Include="Resources\Fonts\GOST_A.TTF" />
     <Resource Include="icon\QAMP_icon.ico" />
+    <Resource Include="icon\QAMP_Icon_for_white_theme.ico" />
     <Resource Include="icon\QAMP_icon_debug.ico" />
   </ItemGroup>
 
@@ -44,6 +46,9 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Localization\*.xaml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resources\*.xaml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>

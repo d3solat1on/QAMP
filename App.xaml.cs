@@ -8,6 +8,8 @@ using H.NotifyIcon;
 using System.Diagnostics;
 using System.Windows.Input;
 using System.Windows.Controls.Primitives;
+using System.IO.Pipes;
+using System.Text;
 
 namespace QAMP
 {
@@ -15,13 +17,20 @@ namespace QAMP
     {
         private static Mutex? _appMutex;
         private static EventWaitHandle? _singleInstanceWaitHandle;
+        private static readonly CancellationTokenSource OpenRequestCancellation = new();
 
 #if DEBUG
         private const string AppUserModelId = "QAMPCompany.QAMP.MusicPlayer.Debug";
         private const string StartMenuShortcutName = "QAMP Debug";
+        private const string OpenRequestPipeName = "QAMP_MusicPlayer_OpenFile_Debug";
+        private const string PlaylistApplicationName = "QAMP Debug";
+        private const string PlaylistApplicationKey = "QAMP.Debug";
 #else
         private const string AppUserModelId = "QAMPCompany.QAMP.MusicPlayer";
         private const string StartMenuShortcutName = "QAMP";
+        private const string OpenRequestPipeName = "QAMP_MusicPlayer_OpenFile";
+        private const string PlaylistApplicationName = "QAMP";
+        private const string PlaylistApplicationKey = "QAMP";
 #endif
         private const string DiscordAppId = "1572349753759375370";
         public static TaskbarIcon? TrayIcon { get; private set; }
@@ -48,6 +57,16 @@ namespace QAMP
 
             if (!createdNew)
             {
+                string[] playlistPaths = GetPlaylistPaths(e.Args);
+                if (playlistPaths.Length > 0 && !TryForwardPlaylistPaths(playlistPaths))
+                {
+                    MessageBox.Show(
+                        "QAMP is already running but could not receive the playlist file.",
+                        "QAMP",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Error);
+                }
+
                 try
                 {
                     using var h = EventWaitHandle.OpenExisting(eventName);
@@ -60,15 +79,32 @@ namespace QAMP
             }
             _singleInstanceWaitHandle = new EventWaitHandle(false, EventResetMode.AutoReset, eventName);
             _ = Task.Run(ListenForNewInstances);
+            _ = Task.Run(() => ListenForOpenRequestsAsync(OpenRequestCancellation.Token));
             EventManager.RegisterClassHandler(
                         typeof(UIElement),
                         UIElement.PreviewKeyDownEvent,
                         new KeyEventHandler(OnAnyElementPreviewKeyDown));
             base.OnStartup(e);
+            try
+            {
+                string executablePath = Environment.ProcessPath
+                    ?? Path.Combine(AppContext.BaseDirectory, "QAMP.exe");
+                PlaylistFileAssociationService.Register(
+                    executablePath,
+                    PlaylistApplicationName,
+                    PlaylistApplicationKey);
+            }
+            catch (Exception ex)
+            {
+                LogException(ex, "RegisterPlaylistFileAssociations");
+            }
+
             AppDataManager.MigrateLegacyUserFiles();
+            IconsResourceService.Initialize();
             InitializeBass();
             InitializeTray();
             InitializeInterface();
+            SystemAppearanceWatcher.Instance.Start();
             InitializeUnhandledExceptions();
             InitializeDiscord();
 
@@ -76,6 +112,123 @@ namespace QAMP
                 StartMenuShortcutName,
                 Path.Combine(AppContext.BaseDirectory, "QAMP.exe"),
                 AppUserModelId));
+
+            DispatchPlaylistPaths(e.Args);
+        }
+
+        private static string[] GetPlaylistPaths(IEnumerable<string> arguments) =>
+            arguments
+                .Where(M3uPlaylistParser.IsSupportedPlaylistFile)
+                .Where(File.Exists)
+                .Select(Path.GetFullPath)
+                .ToArray();
+
+        private static void DispatchPlaylistPaths(IEnumerable<string> arguments)
+        {
+            string[] paths = GetPlaylistPaths(arguments);
+            if (paths.Length == 0)
+            {
+                return;
+            }
+
+            Current.Dispatcher.BeginInvoke(new Action(async () =>
+            {
+                try
+                {
+                    if (Current.MainWindow is not MainWindow mainWindow)
+                    {
+                        throw new InvalidOperationException("The main window is not available to open the playlist.");
+                    }
+
+                    if (mainWindow.WindowState == WindowState.Minimized)
+                    {
+                        mainWindow.WindowState = App.SavedState;
+                    }
+
+                    mainWindow.Show();
+                    mainWindow.Activate();
+                    await mainWindow.OpenExternalPlaylistFilesAsync(paths);
+                }
+                catch (Exception ex)
+                {
+                    LogException(ex, "OpenPlaylistFromExplorer");
+                }
+            }));
+        }
+
+        private static async Task ListenForOpenRequestsAsync(CancellationToken cancellationToken)
+        {
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                try
+                {
+                    using var pipe = new NamedPipeServerStream(
+                        OpenRequestPipeName,
+                        PipeDirection.In,
+                        1,
+                        PipeTransmissionMode.Byte,
+                        PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                    await pipe.WaitForConnectionAsync(cancellationToken).ConfigureAwait(false);
+
+                    using var reader = new BinaryReader(pipe, Encoding.UTF8, leaveOpen: true);
+                    int count = reader.ReadInt32();
+                    if (count is <= 0 or > 32)
+                    {
+                        throw new InvalidDataException($"Invalid playlist request file count: {count}.");
+                    }
+
+                    string[] paths = new string[count];
+                    for (int i = 0; i < count; i++)
+                    {
+                        paths[i] = reader.ReadString();
+                    }
+
+                    DispatchPlaylistPaths(paths);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    LogException(ex, "ListenForPlaylistOpenRequests");
+                    try
+                    {
+                        await Task.Delay(500, cancellationToken).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                    {
+                        return;
+                    }
+                }
+            }
+        }
+
+        private static bool TryForwardPlaylistPaths(string[] paths)
+        {
+            try
+            {
+                using var pipe = new NamedPipeClientStream(
+                    ".",
+                    OpenRequestPipeName,
+                    PipeDirection.Out,
+                    PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                pipe.Connect(5000);
+
+                using var writer = new BinaryWriter(pipe, Encoding.UTF8, leaveOpen: true);
+                writer.Write(paths.Length);
+                foreach (string path in paths)
+                {
+                    writer.Write(path);
+                }
+                writer.Flush();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                LogException(ex, "ForwardPlaylistOpenRequest");
+                return false;
+            }
         }
 
         private static void ListenForNewInstances()
@@ -273,7 +426,7 @@ namespace QAMP
                 ex.Handled = true;
             };
 
-            TaskScheduler.UnobservedTaskException += (s, ex) =>
+            TaskScheduler.UnobservedTaskException += static (s, ex) =>
             {
                 handler(s ?? "TaskScheduler", new UnhandledExceptionEventArgs(ex.Exception, false));
                 ex.SetObserved();
@@ -343,24 +496,18 @@ namespace QAMP
         private void ShowTrackInfo_Click(object? sender, RoutedEventArgs e)
         {
             var player = PlayerService.Instance;
-            if (player.CurrentTrack != null)
-            {
-                if (Current.MainWindow is MainWindow mainWindow)
-                {
-                    var fullInfo = TagReader.GetFullTrackInfo(player.CurrentTrack.Path);
-                    if (fullInfo != null)
-                    {
-                        fullInfo.Id = player.CurrentTrack.Id;
-                        fullInfo.PlayCount = player.CurrentTrack.PlayCount;
+            if (player.CurrentTrack == null) return;
+            if (Current.MainWindow is not MainWindow mainWindow) return;
+            var fullInfo = TagReader.GetFullTrackInfo(player.CurrentTrack.Path);
+            if (fullInfo == null) return;
+            fullInfo.Id = player.CurrentTrack.Id;
+            fullInfo.PlayCount = player.CurrentTrack.PlayCount;
 
-                        var infoWindow = new Windows.ShowTrackInfo(fullInfo)
-                        {
-                            Owner = mainWindow
-                        };
-                        infoWindow.Show();
-                    }
-                }
-            }
+            var infoWindow = new Windows.ShowTrackInfo(fullInfo)
+            {
+                Owner = mainWindow
+            };
+            infoWindow.Show();
         }
 
         private void Exit_Click(object? sender, RoutedEventArgs e)
@@ -371,6 +518,8 @@ namespace QAMP
         }
         protected override void OnExit(ExitEventArgs e)
         {
+            OpenRequestCancellation.Cancel();
+            SystemAppearanceWatcher.Instance.Dispose();
             _singleInstanceWaitHandle?.Dispose();
             TrayIcon?.Dispose();
             _appMutex?.Dispose();

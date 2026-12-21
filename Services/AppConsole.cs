@@ -679,6 +679,7 @@ public class AppConsole
         var converter = System.ComponentModel.TypeDescriptor.GetConverter(parsedColor.GetType());
 
         config.AccentColor = color;
+        config.FollowOsWindows = false;
 
         string? result = converter.ConvertToString(parsedColor);
         if (result != null)

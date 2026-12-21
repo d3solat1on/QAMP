@@ -5,11 +5,11 @@ using System.Windows.Media.Imaging;
 
 namespace QAMP.Services
 {
-    public sealed partial class MediaControlsManager : IDisposable
+    public sealed class MediaControlsManager : IDisposable
     {
         private readonly global::Windows.Media.Playback.MediaPlayer? _dummyPlayer;
         private readonly SystemMediaTransportControls? _smtc;
-        private IRandomAccessStream? _thumbnailStream;
+        private InMemoryRandomAccessStream? _thumbnailStream;
         private int _trackInfoUpdateId;
         private int _isDisposed;
 
@@ -27,14 +27,12 @@ namespace QAMP.Services
 
                 _smtc = _dummyPlayer.SystemMediaTransportControls;
 
-                if (_smtc != null)
-                {
-                    _smtc.IsPlayEnabled = true;
-                    _smtc.IsPauseEnabled = true;
-                    _smtc.IsNextEnabled = true;
-                    _smtc.IsPreviousEnabled = true;
-                    _smtc.ButtonPressed += Smtc_ButtonPressed;
-                }
+                if (_smtc == null) return;
+                _smtc.IsPlayEnabled = true;
+                _smtc.IsPauseEnabled = true;
+                _smtc.IsNextEnabled = true;
+                _smtc.IsPreviousEnabled = true;
+                _smtc.ButtonPressed += Smtc_ButtonPressed;
             }
             catch (Exception ex)
             {
@@ -160,7 +158,7 @@ namespace QAMP.Services
                     _smtc.IsNextEnabled = false;
                     _smtc.IsPreviousEnabled = false;
                     var updater = _smtc.DisplayUpdater;
-                    updater.Type = MediaPlaybackType.Unknown;
+                    updater.Type = MediaPlaybackType.Music;
                     updater.MusicProperties.Title = string.Empty;
                     updater.MusicProperties.Artist = string.Empty;
                     updater.MusicProperties.AlbumTitle = string.Empty;

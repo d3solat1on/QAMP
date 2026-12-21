@@ -1,4 +1,11 @@
 # CHANGELOG
+# (21.12.2026) Verison 1.8.8.7:
+    - Spectrum optimization.  
+    - Added the ability to change button icons.
+    - You can now scan the database for broken or non-existent paths and remove them.  
+    - A separate white app icon has been added for use when the white theme is enabled.
+    - Added support for opening files of the following types: ".m3u", ".m3u8", ".pls", ".wpl", ".asx", ".xspf", opening such files creates a temporary playlist.  
+    
 # (04.12.2026) Version 1.8.8.6:
     - Additional information about the track itself has been added to the "Track Details" window.  
     - The tray icon can be replaced or hidden.  

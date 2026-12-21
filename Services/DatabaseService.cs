@@ -8,8 +8,6 @@ public partial class DatabaseService
 {
     public static event Action? StatisticsChanged;
     private static readonly string _connectionString = $"Data Source={AppDataManager.DatabasePath}";
-    public static string DatabasePath => AppDataManager.DatabasePath;
-
     public static void EnsureDatabaseCreated()
     {
         AppDataManager.EnsureAppDataFolderExists();

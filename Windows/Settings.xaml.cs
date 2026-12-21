@@ -17,15 +17,53 @@ namespace QAMP.Windows
         private sealed record SettingsSnapshot(SystemSettings System, AudioSettings Audio, GraphicsSettings Graphics,
             IconSettings Icons, HotkeysSettings Hotkeys);
         private SettingsSnapshot? _originalSettingsSnapshot;
+        private readonly List<IconGeometryEntry> _iconGeometryEntries;
+        private bool _isRevertingText;
         public Settings()
         {
             InitializeComponent();
+            _iconGeometryEntries = IconsResourceService.LoadGeometryEntries();
+            IconGeometriesItemsControl.ItemsSource = _iconGeometryEntries;
+            UseOriginalIconsCheckBox.IsChecked = SettingsManager.Instance.Icons.UseOriginalIcons;
             SettingsSectionList.SelectionChanged += SettingsSectionList_SelectionChanged;
             SettingsSectionList.SelectedIndex = 0;
             InitializeCustomThemes();
             InitializeCustomLanguages();
+            UpdateIconsFileStatus();
             CaptureSettingsSnapshot();
         }
+
+        private void UpdateIconsFileStatus()
+        {
+            if (UseOriginalIconsCheckBox.IsChecked == true)
+            {
+                IconsFileStatus.Text = (string)Application.Current.FindResource("LngOriginalIconsActive");
+                return;
+            }
+
+            if (IconsResourceService.IsCustomDictionaryActive)
+            {
+                IconsFileStatus.Text = (string)Application.Current.FindResource("LngCustomIconsActive");
+                return;
+            }
+
+            string defaultMessage = (string)Application.Current.FindResource("LngDefaultIconsActive");
+            IconsFileStatus.Text = string.IsNullOrEmpty(IconsResourceService.LoadError)
+                ? defaultMessage
+                : $"{defaultMessage} {IconsResourceService.LoadError}";
+        }
+
+        private void UseOriginalIconsCheckBox_Changed(object sender, RoutedEventArgs e)
+        {
+            UpdateIconsFileStatus();
+        }
+
+        private void ResetIconGeometry_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button { DataContext: IconGeometryEntry entry })
+                entry.GeometryData = entry.DefaultGeometryData;
+        }
+
         private static T CloneSection<T>(T source) where T : new()
         {
             string json = JsonSerializer.Serialize(source);
@@ -48,6 +86,7 @@ namespace QAMP.Windows
             GraphicsSettingsSection.Visibility = selectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
             SystemSettingsSection.Visibility = selectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
             HotKeysSettingsSection.Visibility = selectedIndex == 3 ? Visibility.Visible : Visibility.Collapsed;
+            IconsSettingsSection.Visibility = selectedIndex == 4 ? Visibility.Visible : Visibility.Collapsed;
             SettingsContentScrollViewer.ScrollToTop();
         }
 
@@ -65,7 +104,7 @@ namespace QAMP.Windows
                 {
                     Directory.CreateDirectory(AppDataManager.ThemesFolderPath);
                 }
-                
+
                 RefreshThemesList();
                 DarkThemeRadio.IsChecked = false;
                 LightThemeRadio.IsChecked = false;
@@ -358,9 +397,18 @@ namespace QAMP.Windows
             CustomThemesComboBox.SelectedIndex = -1;
             CustomThemesComboBox.SelectionChanged += CustomThemesComboBox_SelectionChanged;
 
-            string themeName = (sender == DarkThemeRadio) ? "Dark" : "Light";
+            string themeName;
+            if (sender == DarkThemeRadio)
+            {
+                themeName = "Dark";
+            }
+            else
+            {
+                themeName = "Light";
+            }
 
             ApplyTheme(themeName);
+            DisableSystemAppearanceFollow(saveSettings: true);
 
         }
 
@@ -372,6 +420,7 @@ namespace QAMP.Windows
             if (CustomThemesComboBox.SelectedItem is string selectedThemeFile)
             {
                 ApplyTheme(selectedThemeFile);
+                DisableSystemAppearanceFollow(saveSettings: true);
             }
         }
 
@@ -391,6 +440,7 @@ namespace QAMP.Windows
                 LightThemeRadio.Checked += StandardThemeRadio_Checked;
 
                 ApplyTheme(selectedThemeFile);
+                DisableSystemAppearanceFollow(saveSettings: true);
             }
         }
 
@@ -421,7 +471,8 @@ namespace QAMP.Windows
             SpectrumColumnsValueText.Text = ((int)SpectrumColumnsSlider.Value).ToString();
             SpectrumGradientStartColorTextBox.Text = configGrap.SpectrumGradientStartColor;
             SpectrumGradientEndColorTextBox.Text = configGrap.SpectrumGradientEndColor;
-
+            UpdateColorPreview(SpectrumGradientStartColorTextBox, ColorPreviewSpectrumGradientStartColor);
+            UpdateColorPreview(SpectrumGradientEndColorTextBox, ColorPreviewSpectrumGradientEndColor);
             switch (configGrap.ColorScheme)
             {
                 case "Dark":
@@ -436,11 +487,12 @@ namespace QAMP.Windows
             }
 
             AccentColorTextBox.Text = configGrap.AccentColor;
-            UpdateColorPreview();
+            UpdateColorPreview(AccentColorTextBox, ColorPreview);
             TextBrushTextBox.Text = configGrap.TextBrush;
-            UpdateColorPreviewTextBrush();
+            UpdateColorPreview(TextBrushTextBox, ColorPreviewTextBrush);
 
             CurrentRoundTextBox.Text = configGrap.CurrentRound.ToString();
+            HeightSpectrum.Text = configGrap.SpectrumHeight.ToString();
 
             CloseToTrayRadio.IsChecked = configSystem.CloseToTray;
             CloseAppRadio.IsChecked = !configSystem.CloseToTray;
@@ -489,6 +541,9 @@ namespace QAMP.Windows
             NowPlayingPanelHidden.IsChecked = !configGrap.IsNowPlayingIsVisible;
             ShowAlways.IsChecked = configSystem.ShowIconInTrayAfterHideApp;
             ShowOnlyWhenHide.IsChecked = !configSystem.ShowIconInTrayAfterHideApp;
+            EnabledStyleLikeOS.IsChecked = configGrap.FollowOsWindows;
+            DisabledStyleLikeOS.IsChecked = !configGrap.FollowOsWindows;
+            LoadSpectrumNumberInputs();
             InitializeTrackColumnVisibilityControls();
             InitTrayColumnVisibilityControls();
             InitFontSettingsUI();
@@ -643,58 +698,59 @@ namespace QAMP.Windows
         }
         private void AccentColorTextBox_TextChanged(object sender, TextChangedEventArgs e)
         {
+            if (isInitializing)
+                return;
+
             var config = SettingsManager.Instance.Graphics;
             config.AccentColor = AccentColorTextBox.Text;
+            DisableSystemAppearanceFollow();
             ThemeManager.UpdateAccentColor(config.AccentColor);
             if (Application.Current.MainWindow is MainWindow mainWin)
             {
                 mainWin.UpdateIcons();
             }
             PlayerService.Instance.RefreshSpectrumControls();
-            UpdateColorPreview();
+            UpdateColorPreview(AccentColorTextBox, ColorPreview);
         }
         private void TextBrushTextBox_TextChanged(object sender, TextChangedEventArgs e)
         {
             var config = SettingsManager.Instance.Graphics;
             config.TextBrush = TextBrushTextBox.Text;
             ThemeManager.UpdateTextBrush(config.TextBrush);
-            UpdateColorPreviewTextBrush();
-        }
-        private void UpdateColorPreviewTextBrush()
-        {
-            try
-            {
-                var color = (Color)ColorConverter.ConvertFromString(TextBrushTextBox.Text);
-                string messageColor = (string)Application.Current.FindResource("LngPreviewColor");
-                ColorPreviewTextBrush.Text = $"{messageColor}({color.R}, {color.G}, {color.B})";
-                ColorPreviewTextBrush.Foreground = new SolidColorBrush(color);
-            }
-            catch
-            {
-                string message = Application.Current.FindResource("LngInvalidColor") as string ?? "Invalid color format";
-                ColorPreviewTextBrush.Text = message;
-                ColorPreviewTextBrush.Foreground = Brushes.Red;
-            }
-        }
-        private void UpdateColorPreview()
-        {
-            try
-            {
-                var color = (Color)ColorConverter.ConvertFromString(AccentColorTextBox.Text);
-                string messageColor = (string)Application.Current.FindResource("LngPreviewColor");
-                ColorPreview.Text = $"{messageColor}({color.R}, {color.G}, {color.B})";
-                ColorPreview.Foreground = new SolidColorBrush(color);
-            }
-            catch
-            {
-                string message = Application.Current.FindResource("LngInvalidColor") as string ?? "Invalid color format";
-                ColorPreview.Text = message;
-                ColorPreview.Foreground = Brushes.Red;
-            }
+            UpdateColorPreview(TextBrushTextBox, ColorPreviewTextBrush);
         }
 
+        private static void UpdateColorPreview(TextBox colorTextBox, TextBlock preview)
+        {
+            try
+            {
+                var color = (Color)ColorConverter.ConvertFromString(colorTextBox.Text);
+                string messageColor = (string)Application.Current.FindResource("LngPreviewColor");
+                preview.Text = $"{messageColor}({color.R}, {color.G}, {color.B})";
+                preview.Foreground = new SolidColorBrush(color);
+            }
+            catch
+            {
+                string message = Application.Current.FindResource("LngInvalidColor") as string
+                                ?? "Invalid color format";
+                preview.Text = message;
+                preview.Foreground = Brushes.Red;
+            }
+        }
         private void SaveButton_Click(object sender, RoutedEventArgs e)
         {
+            try
+            {
+                IconsResourceService.SaveGeometryEntries(_iconGeometryEntries);
+            }
+            catch (Exception ex)
+            {
+                string errorMessage = Application.Current.TryFindResource("LngError") as string ?? "Error";
+                NotificationWindow.Show($"{errorMessage} {ex.Message}", this);
+                return;
+            }
+
+            SettingsManager.Instance.Icons.UseOriginalIcons = UseOriginalIconsCheckBox.IsChecked == true;
             SettingsManager.Instance.SaveAll();
 
 
@@ -712,6 +768,10 @@ namespace QAMP.Windows
             Close();
         }
 
+        private void CloseButton_Click(object sender, RoutedEventArgs e)
+        {
+            Close();
+        }
         private void CancelButton_Click(object sender, RoutedEventArgs e)
         {
             if (_originalSettingsSnapshot is null)
@@ -739,6 +799,7 @@ namespace QAMP.Windows
             ThemeManager.UpdateAccentColor(graphics.AccentColor);
             ThemeManager.UpdateTextBrush(graphics.TextBrush);
             Application.Current.Resources["AppCornerRadius"] = new CornerRadius(graphics.CurrentRound);
+            SystemAppearanceWatcher.Instance.SetEnabled(graphics.FollowOsWindows);
 
             var font = FontService.Instance.FindFont(graphics.SelectedFontName) ?? FontService.Instance.DefaultFont;
             FontService.ApplyFontToApplication(font.Family);
@@ -761,6 +822,7 @@ namespace QAMP.Windows
                 mainWindow.RefreshAdaptiveGradients();
                 mainWindow.ApplyPanelLayout();
                 mainWindow.ApplyTrackColumnVisibility();
+                mainWindow.ChangeSizeSpectrum(graphics.SpectrumHeight);
 
                 if (!graphics.IsVisualizerEnabled)
                     mainWindow.SpectrumViewer?.ClearSpectrum();
@@ -912,13 +974,21 @@ namespace QAMP.Windows
             SettingsManager.Instance.System = new SystemSettings();
             SettingsManager.Instance.Audio = new AudioSettings();
             SettingsManager.Instance.Graphics = new GraphicsSettings();
-            SettingsManager.Instance.Icons = new IconSettings();
+            SettingsManager.Instance.Icons = new IconSettings { UseOriginalIcons = true };
             SettingsManager.Instance.Hotkeys = new HotkeysSettings();
+            UseOriginalIconsCheckBox.IsChecked = true;
+
+            bool wasInitializing = isInitializing;
+            isInitializing = true;
+            EnabledStyleLikeOS.IsChecked = SettingsManager.Instance.Graphics.FollowOsWindows;
+            DisabledStyleLikeOS.IsChecked = !SettingsManager.Instance.Graphics.FollowOsWindows;
+            isInitializing = wasInitializing;
 
             ApplyTheme(SettingsManager.Instance.Graphics.ColorScheme);
             ThemeManager.UpdateAccentColor(SettingsManager.Instance.Graphics.AccentColor);
             ThemeManager.UpdateTextBrush(SettingsManager.Instance.Graphics.TextBrush);
             Application.Current.Resources["AppCornerRadius"] = new CornerRadius(SettingsManager.Instance.Graphics.CurrentRound);
+            SystemAppearanceWatcher.Instance.SetEnabled(SettingsManager.Instance.Graphics.FollowOsWindows);
 
             var font = FontService.Instance.FindFont(SettingsManager.Instance.Graphics.SelectedFontName) ?? FontService.Instance.DefaultFont;
             FontService.ApplyFontToApplication(font.Family);
@@ -940,6 +1010,7 @@ namespace QAMP.Windows
                 mainWindow.RefreshAdaptiveGradients();
                 mainWindow.ApplyPanelLayout();
                 mainWindow.ApplyTrackColumnVisibility();
+                mainWindow.ChangeSizeSpectrum(150);
 
                 if (!SettingsManager.Instance.Graphics.IsVisualizerEnabled)
                     mainWindow.SpectrumViewer?.ClearSpectrum();

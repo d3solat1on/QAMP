@@ -12,51 +12,92 @@ public class IconHelper
     {
         string? customPath = Models.SettingsManager.Instance.System.CustomTrayIconPath;
 
-        if (!string.IsNullOrWhiteSpace(customPath) && System.IO.File.Exists(customPath))
+        if (!string.IsNullOrWhiteSpace(customPath) && File.Exists(customPath))
         {
-            try
-            {
-                var customImage = new System.Windows.Media.Imaging.BitmapImage();
-                customImage.BeginInit();
-                customImage.UriSource = new Uri(customPath, UriKind.Absolute);
-                customImage.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
-                customImage.EndInit();
-                customImage.Freeze();
-                return customImage;
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"Custom tray icon load error: {ex.Message}");
-            }
+            var customIcon = LoadCustomIcon(customPath);
+            if (customIcon is not null)
+                return customIcon;
         }
 
+        return LoadDefaultIcon();
+    }
+
+    public static void UpdateThemeIcon()
+    {
+        var icon = ResolveTrayIconSource();
+        if (icon is null)
+            return;
+
+        if (App.TrayIcon is not null)
+            App.TrayIcon.IconSource = icon;
+
+        if (Application.Current?.MainWindow is Window mainWindow)
+            mainWindow.Icon = icon;
+    }
+
+    private static System.Windows.Media.ImageSource? LoadDefaultIcon()
+    {
+        bool isLightTheme = string.Equals(
+            SettingsManager.Instance.Graphics.ColorScheme,
+            "Light",
+            StringComparison.OrdinalIgnoreCase);
+
 #if DEBUG
-        const string defaultUri = "pack://application:,,,/icon/QAMP_icon_debug.ico";
+        const string darkThemeUri = "pack://application:,,,/icon/QAMP_icon_debug.ico";
 #else
-        const string defaultUri = "pack://application:,,,/icon/QAMP_icon.ico";
+        const string darkThemeUri = "pack://application:,,,/icon/QAMP_icon.ico";
 #endif
+        string defaultUri = isLightTheme
+            ? "pack://application:,,,/icon/QAMP_Icon_for_white_theme.ico"
+            : darkThemeUri;
 
         return new System.Windows.Media.ImageSourceConverter()
             .ConvertFromString(defaultUri) as System.Windows.Media.ImageSource;
     }
+
+    private static System.Windows.Media.Imaging.BitmapImage? LoadCustomIcon(string path)
+    {
+        try
+        {
+            var customImage = new System.Windows.Media.Imaging.BitmapImage();
+            customImage.BeginInit();
+            customImage.UriSource = new Uri(path, UriKind.Absolute);
+            customImage.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            customImage.EndInit();
+            customImage.Freeze();
+            return customImage;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Custom tray icon load error: {ex.Message}");
+            return null;
+        }
+    }
+
     public static void ApplyCustomTrayIcon(string? icoPath)
     {
-        if (App.TrayIcon is null) return;
-
         if (!string.IsNullOrWhiteSpace(icoPath) && File.Exists(icoPath))
         {
-            App.TrayIcon.IconSource = new ImageSourceConverter()
-                    .ConvertFromString(icoPath) as ImageSource;
-            Application.Current.MainWindow.Icon = new ImageSourceConverter()
-                    .ConvertFromString(icoPath) as ImageSource;
+            var customIcon = LoadCustomIcon(icoPath);
+            if (customIcon is not null)
+            {
+                ApplyIconToApp(customIcon);
+                return;
+            }
         }
-        else
-        {
-            App.TrayIcon.IconSource = new ImageSourceConverter()
-                    .ConvertFromString("pack://application:,,,/icon/QAMP_icon.ico") as ImageSource;
-            Application.Current.MainWindow.Icon = new ImageSourceConverter()
-                    .ConvertFromString("pack://application:,,,/icon/QAMP_icon.ico") as ImageSource;
-        }
+
+        var defaultIcon = LoadDefaultIcon();
+        if (defaultIcon is not null)
+            ApplyIconToApp(defaultIcon);
+    }
+
+    private static void ApplyIconToApp(ImageSource icon)
+    {
+        if (App.TrayIcon is not null)
+            App.TrayIcon.IconSource = icon;
+
+        if (Application.Current?.MainWindow is Window mainWindow)
+            mainWindow.Icon = icon;
     }
     public static void ApplyTrayColumnVisibility()
     {

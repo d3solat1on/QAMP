@@ -52,7 +52,15 @@ public static class AppDataManager
     public static string FontsFolderPath => Path.Combine(_appDataPath, "Fonts");
     public static string LanguageFolderPath => Path.Combine(_appDataPath, "Localization");
     public static string CovercacheFolderPath => Path.Combine(_appDataPath, "covercache");
+    /// <summary>
+    /// For tray
+    /// </summary>
+
     public static string IconsFolderPath => Path.Combine(_appDataPath, "Icons");
+    /// <summary>
+    /// For buttons and other in app
+    /// </summary>
+    public static string IconsForButtons => Path.Combine(_appDataPath, "IconsForButton");
 
     public static void MigrateLegacyUserFiles()
     {
@@ -62,21 +70,26 @@ public static class AppDataManager
         Directory.CreateDirectory(LanguageFolderPath);
         Directory.CreateDirectory(BGFolderPath);
         Directory.CreateDirectory(CovercacheFolderPath);
+        Directory.CreateDirectory(IconsForButtons);
 
         MigrateLegacyFiles(
             Path.Combine(AppContext.BaseDirectory, "Themes"),
             ThemesFolderPath,
-            [".xaml"],
-            ["DarkTheme.xaml", "LightTheme.xaml"]);
+            [".xaml"]
+        );
         MigrateLegacyFiles(
             Path.Combine(AppContext.BaseDirectory, "Localization"),
             LanguageFolderPath,
-            [".xaml"],
-            ["LangENG.xaml", "LangRU.xaml"]);
+            [".xaml"]
+            );
         MigrateLegacyFiles(
             Path.Combine(AppContext.BaseDirectory, "Fonts"),
             FontsFolderPath,
             [".ttf", ".otf"]);
+        MigrateLegacyFiles(
+            Path.Combine(AppContext.BaseDirectory, "Resources"),
+            IconsForButtons,
+            [".xaml"]);
     }
 
     private static void MigrateLegacyFiles(

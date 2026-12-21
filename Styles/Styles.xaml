@@ -6,6 +6,12 @@
                         Value="{DynamicResource BorderBrush}"/>
                 <Setter Property="VerticalAlignment"
                         Value="Center"/>
+                <Setter Property="Focusable"
+                        Value="False"/>
+                <Setter Property="IsTabStop"
+                        Value="False"/>
+                <Setter Property="FocusVisualStyle"
+                        Value="{x:Null}"/>
                 <Setter Property="Template">
                         <Setter.Value>
                                 <ControlTemplate TargetType="Slider">
@@ -72,6 +78,12 @@
                         Value="0"/>
                 <Setter Property="Cursor"
                         Value="Hand"/>
+                <Setter Property="Focusable"
+                        Value="False"/>
+                <Setter Property="IsTabStop"
+                        Value="False"/>
+                <Setter Property="FocusVisualStyle"
+                        Value="{x:Null}"/>
                 <Setter Property="Template">
                         <Setter.Value>
                                 <ControlTemplate TargetType="Button">
@@ -414,6 +426,12 @@
                         Value="0"/>
                 <Setter Property="Cursor"
                         Value="Hand"/>
+                <Setter Property="Focusable"
+                        Value="False"/>
+                <Setter Property="IsTabStop"
+                        Value="False"/>
+                <Setter Property="FocusVisualStyle"
+                        Value="{x:Null}"/>
                 <Setter Property="Template">
                         <Setter.Value>
                                 <ControlTemplate TargetType="Button">

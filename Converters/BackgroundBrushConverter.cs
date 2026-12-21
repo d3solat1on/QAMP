@@ -34,22 +34,24 @@ public class BackgroundBrushConverter : IValueConverter
             });
         }
 
-        if (elementPart == "Selected")
+        switch (elementPart)
         {
-            var selectionBrush = GetThemeBrush("DataGridRowSelectedBackground", Brushes.Transparent).CloneCurrentValue();
-            selectionBrush.Opacity *= 0.4;
-
-            if (selectionBrush.CanFreeze)
+            case "Selected":
             {
-                selectionBrush.Freeze();
+                var selectionBrush = GetThemeBrush("DataGridRowSelectedBackground", Brushes.Transparent).CloneCurrentValue();
+                selectionBrush.Opacity *= 0.4;
+
+                if (selectionBrush.CanFreeze)
+                {
+                    selectionBrush.Freeze();
+                }
+
+                return selectionBrush;
             }
-
-            return selectionBrush;
-        }
-
-        if (elementPart == "Cell" || elementPart == "Row" || elementPart == "RowAlt")
-        {
-            return Brushes.Transparent;
+            case "Cell":
+            case "Row":
+            case "RowAlt":
+                return Brushes.Transparent;
         }
 
         string overlayResourceKey = elementPart switch

@@ -11,17 +11,9 @@ public partial class PlayerService
     {
         public float[] Spectrum { get; } = new float[count];
         public float[] Peaks { get; } = new float[count];
-        public long Frame { get; set; }
     }
-
-    // public List<SpectrumControl> SpectrumControls { get; } = [];
-
-    private readonly Dictionary<int, SpectrumBuffers> _resampledSpectrumBuffers = [];
-    // private readonly float[] _nativeSpectrumBuffer = new float[SpectrumControl.MaximumBarCount];
-    // private readonly float[] _nativePeakBuffer = new float[SpectrumControl.MaximumBarCount];
-    // private readonly float[] _fftBuffer = new float[512];
-
-    private long _spectrumFrame;
+    private readonly Dictionary<int, SpectrumBuffers> _spectrumBuffers = [];
+    private readonly HashSet<int> _visibleSpectrumCounts = [];
 
     public void AddSpectrumControl(SpectrumControl control)
     {
@@ -56,6 +48,7 @@ public partial class PlayerService
             else
                 control.SetBarCount(targetBarCount);
 
+            control.ApplyGraphicsSettings();
             control.RefreshColors();
         }
     }
@@ -73,19 +66,15 @@ public partial class PlayerService
         if (_currentStream == 0 || !IsPlaying || !SettingsManager.Instance.Graphics.IsVisualizerEnabled)
             return;
 
-        int maxBarsNeeded = 0;
+        _visibleSpectrumCounts.Clear();
         foreach (var control in SpectrumControls)
         {
-            if (control.IsVisible && control.Visibility == System.Windows.Visibility.Visible && control.BarCount > maxBarsNeeded)
-            {
-                maxBarsNeeded = control.BarCount;
-            }
+            if (control.IsVisible && control.Visibility == System.Windows.Visibility.Visible && control.BarCount > 0)
+                _visibleSpectrumCounts.Add(Math.Min(control.BarCount, SpectrumControl.MaximumBarCount));
         }
 
-        if (maxBarsNeeded <= 0)
+        if (_visibleSpectrumCounts.Count == 0)
             return;
-
-        maxBarsNeeded = Math.Min(maxBarsNeeded, _nativeSpectrumBuffer.Length);
 
         int bytesRead = _usesWasapiCurrentStream
             ? BassWasapi.BASS_WASAPI_GetData(_fftBuffer, (int)BASSData.BASS_DATA_FFT1024)
@@ -94,68 +83,33 @@ public partial class PlayerService
         if (bytesRead <= 0)
             return;
 
-        if (!Native.QampCoreNative.CalculateSpectrumFromFFT(_fftBuffer, _nativeSpectrumBuffer, _nativePeakBuffer, maxBarsNeeded))
-            return;
+        foreach (int count in _visibleSpectrumCounts)
+        {
+            if (!_spectrumBuffers.TryGetValue(count, out var buffers))
+            {
+                buffers = new SpectrumBuffers(count);
+                _spectrumBuffers[count] = buffers;
+            }
 
-        long currentFrame = ++_spectrumFrame;
-        ReadOnlySpan<float> fullSpectrum = _nativeSpectrumBuffer.AsSpan(0, maxBarsNeeded);
-        ReadOnlySpan<float> fullPeaks = _nativePeakBuffer.AsSpan(0, maxBarsNeeded);
+            if (!Native.QampCoreNative.CalculateSpectrumFromFFT(
+                    _fftBuffer,
+                    buffers.Spectrum,
+                    buffers.Peaks,
+                    count))
+                return;
+        }
 
         foreach (var control in SpectrumControls)
         {
             if (!control.IsVisible || control.Visibility != System.Windows.Visibility.Visible)
                 continue;
 
-            int count = Math.Min(control.BarCount, maxBarsNeeded);
+            int count = Math.Min(control.BarCount, SpectrumControl.MaximumBarCount);
             if (count <= 0)
                 continue;
 
-            if (count == maxBarsNeeded)
-            {
-                control.UpdateSpectrum(fullSpectrum, fullPeaks, count);
-                continue;
-            }
-
-            if (!_resampledSpectrumBuffers.TryGetValue(count, out var buffers))
-            {
-                buffers = new SpectrumBuffers(count);
-                _resampledSpectrumBuffers[count] = buffers;
-            }
-
-            if (buffers.Frame != currentFrame)
-            {
-                ResampleSpectrum(fullSpectrum, fullPeaks, buffers.Spectrum, buffers.Peaks);
-                buffers.Frame = currentFrame;
-            }
-
+            var buffers = _spectrumBuffers[count];
             control.UpdateSpectrum(buffers.Spectrum, buffers.Peaks, count);
-        }
-    }
-
-    private static void ResampleSpectrum(
-        ReadOnlySpan<float> spectrum,
-        ReadOnlySpan<float> peaks,
-        Span<float> resampledSpectrum,
-        Span<float> resampledPeaks)
-    {
-        int sourceCount = Math.Min(spectrum.Length, peaks.Length);
-        int destinationCount = Math.Min(resampledSpectrum.Length, resampledPeaks.Length);
-
-        for (int i = 0; i < destinationCount; i++)
-        {
-            int start = (int)((long)i * sourceCount / destinationCount);
-            int end = (int)((long)(i + 1) * sourceCount / destinationCount);
-            float maxSpectrum = 0f;
-            float maxPeak = 0f;
-
-            for (int j = start; j < end; j++)
-            {
-                if (spectrum[j] > maxSpectrum) maxSpectrum = spectrum[j];
-                if (peaks[j] > maxPeak) maxPeak = peaks[j];
-            }
-
-            resampledSpectrum[i] = maxSpectrum;
-            resampledPeaks[i] = maxPeak;
         }
     }
 }

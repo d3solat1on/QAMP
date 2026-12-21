@@ -1,4 +1,3 @@
-<!-- что за пиздец тут происходит, помогите -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
@@ -130,7 +129,7 @@
                          Geometry="{StaticResource EqualizerGeometry}"/>
     </DrawingGroup>
 
-    <Geometry x:Key="LibraryMusicGeometry">"M486-333q41 0 70-28.42T585-431v-252h116v-60H545v237q-11-9-26.32-14T486-525q-39.06 0-66.03 27.37-26.97 27.36-26.97 67Q393-391 419.97-362q26.97 29 66.03 29ZM260-200q-24 0-42-18t-18-42v-560q0-24 18-42t42-18h560q24 0 42 18t18 42v560q0 24-18 42t-42 18H260Zm0-60h560v-560H260v560ZM140-80q-24 0-42-18t-18-42v-620h60v620h620v60H140Zm120-740v560-560Z</Geometry>
+    <!-- <Geometry x:Key="LibraryMusicGeometry">"M486-333q41 0 70-28.42T585-431v-252h116v-60H545v237q-11-9-26.32-14T486-525q-39.06 0-66.03 27.37-26.97 27.36-26.97 67Q393-391 419.97-362q26.97 29 66.03 29ZM260-200q-24 0-42-18t-18-42v-560q0-24 18-42t42-18h560q24 0 42 18t18 42v560q0 24-18 42t-42 18H260Zm0-60h560v-560H260v560ZM140-80q-24 0-42-18t-18-42v-620h60v620h620v60H140Zm120-740v560-560Z</Geometry>
     <DrawingGroup x:Key="LibraryMusicDrawingGroup"
                   ClipGeometry="M0,-960 V0 H960 V0 H-960 Z">
         <DrawingGroup.Transform>
@@ -139,7 +138,7 @@
         </DrawingGroup.Transform>
         <GeometryDrawing Brush="#FFE3E3E3"
                          Geometry="{StaticResource LibraryMusicGeometry}"/>
-    </DrawingGroup>
+    </DrawingGroup> -->
 
     <Geometry x:Key="PinForPlaylistGeometry">m640-480 80 80v80H520v240l-40 40-40-40v-240H240v-80l80-80v-280h-40v-80h400v80h-40v280Zm-286 80h252l-46-46v-314H400v314l-46 46Zm126 0Z</Geometry>
     <DrawingGroup x:Key="PinForPlaylistDrawingGroup"

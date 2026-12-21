@@ -52,21 +52,32 @@ namespace QAMP.Services
         private readonly DispatcherTimer _spectrumTimer = new();
 
         // Buffer
-        private readonly float[] _nativeSpectrumBuffer = new float[SpectrumControl.MaximumBarCount];
-        private readonly float[] _nativePeakBuffer = new float[SpectrumControl.MaximumBarCount];
         private readonly float[] _fftBuffer = new float[512]; 
 
         // События
         public event Action<Track>? TrackChanged;
         public event Action<double>? PositionChanged;
         public event Action<bool>? PlaybackPaused;
+        public event Action? PlaybackStateChanged;
         public event Action<double>? VolumeChanged;
         public event Action? DurationChanged;
         public event Action<int>? PlayCountUpdated;
 
         // Свойства
         public Track CurrentTrack { get; set; } = null!;
-        public bool IsPlaying { get; private set; }
+        private bool _isPlaying;
+        public bool IsPlaying
+        {
+            get => _isPlaying;
+            private set
+            {
+                if (_isPlaying == value)
+                    return;
+
+                _isPlaying = value;
+                PlaybackStateChanged?.Invoke();
+            }
+        }
         public bool IsShuffleEnabled { get; set; } = false;
         public List<Track> ShuffledQueue { get; set; } = [];
 
@@ -103,7 +114,8 @@ namespace QAMP.Services
         private double _lastVolume = 0.5;  //
         private double _volume = 0.5;
         // Множитель громкости для быстрой регулировки (1.0 = без изменения)
-        private readonly double _masterGain = 1.0;
+        private const double _masterGain = 1.0;
+
         public double Volume
         {
             get => _volume;

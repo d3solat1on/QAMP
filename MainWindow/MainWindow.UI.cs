@@ -325,6 +325,10 @@ public partial class MainWindow
             }
         }
     }
+    public void ChangeSizeSpectrum(int size)
+    {
+        SpectrumViewer.Height = size;
+    }
     private void ToggleLeftZona_Click(object sender, RoutedEventArgs e)
     {
         ColumnDefinition? playlistColumn = SettingsManager.Instance.Graphics.IsNowPlayingOnLeft ? RightColumn : LeftColumn;

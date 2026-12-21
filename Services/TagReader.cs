@@ -4,7 +4,7 @@ using File = System.IO.File;
 
 namespace QAMP.Services
 {
-    public class TagReader
+    public static class TagReader
     {
         private static readonly ParallelOptions _scanParallelOptions = new()
         {

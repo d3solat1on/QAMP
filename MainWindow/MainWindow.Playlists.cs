@@ -30,9 +30,65 @@ namespace QAMP
             ".mpc",
             ".alac"
         ];
+        private static readonly string[] SupportedPlaylistExtensions =
+        [
+            ".m3u",
+            ".m3u8",
+            ".pls",
+            ".wpl",
+            ".asx",
+            ".xspf"
+        ];
         private Playlist? _previousPlaylist;
+        private readonly TaskCompletionSource<bool> _initializationCompleted =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task OpenExternalPlaylistFilesAsync(string[] paths)
+        {
+            await _initializationCompleted.Task;
+            await ProcessDroppedPaths(paths);
+        }
+
         private async Task ProcessDroppedPaths(string[] paths)
         {
+            string[] playlistFiles = paths.Any(Directory.Exists)
+                ? []
+                : paths.Where(path => File.Exists(path) && M3uPlaylistParser.IsSupportedPlaylistFile(path))
+                    .ToArray();
+
+            if (playlistFiles.Length > 0)
+            {
+                Cursor = Cursors.Wait;
+                try
+                {
+                    List<Playlist> importedPlaylists = await Task.Run(
+                        () => playlistFiles.Select(M3uPlaylistParser.Parse).ToList());
+                    List<Track> importedTracks = importedPlaylists
+                        .SelectMany(playlist => playlist.Tracks)
+                        .ToList();
+                    string title = importedPlaylists.Count == 1
+                        ? importedPlaylists[0].Name ?? string.Empty
+                        : string.Join(", ", importedPlaylists.Select(playlist => playlist.Name));
+                    string description = importedPlaylists.Count == 1
+                        ? importedPlaylists[0].Description ?? string.Empty
+                        : string.Empty;
+
+                    ShowSearchResultsFromM3U(importedTracks, title, description);
+                }
+                catch (Exception ex)
+                {
+                    App.LogException(ex, "OpenPlaylistFile");
+                    string errorLabel = Application.Current.FindResource("LngError") as string ?? "Error:";
+                    await MyToast.ShowAsync($"{errorLabel} {ex.Message}");
+                }
+                finally
+                {
+                    Cursor = Cursors.Arrow;
+                }
+
+                return;
+            }
+
             if (PlaylistsListBox.SelectedItem is not Playlist selectedPlaylist) return;
             if (MusicLibrary.Instance.CurrentPlaylist == null) return;
 
@@ -160,9 +216,18 @@ namespace QAMP
         {
             if (PlaylistsListBox.SelectedItem is not Playlist selectedPlaylist) return;
 
-            string extensionsPattern = string.Join(";", SupportedExtensions.Select(ext => $"*{ext}"));
+            string musicExtensionsPattern = string.Join(
+                ";",
+                SupportedExtensions.Select(ext => $"*{ext}"));
+            string playlistExtensionsPattern = string.Join(
+                ";",
+                SupportedPlaylistExtensions.Select(ext => $"*{ext}"));
 
-            var openFileDialog = new OpenFileDialog { Multiselect = true, Filter = $"Music Files|{extensionsPattern}" };
+            var openFileDialog = new OpenFileDialog
+            {
+                Multiselect = true,
+                Filter = $"Music Files|{musicExtensionsPattern}|Playlist Files|{playlistExtensionsPattern}"
+            };
             if (openFileDialog.ShowDialog() == true)
             {
                 await ProcessDroppedPaths(openFileDialog.FileNames);
@@ -197,7 +262,7 @@ namespace QAMP
 
                 if (result == true)
                 {
-                    int[] trackIds = selectedTracks.Select(track => track.Id).ToArray();
+                    int[] trackIds = [.. selectedTracks.Select(track => track.Id)];
                     try
                     {
                         await Task.Run(() =>

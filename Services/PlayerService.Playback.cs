@@ -291,7 +291,12 @@ public partial class PlayerService
 
             if (!_usesWasapiCurrentStream && _endSyncProc != null)
             {
-                Bass.BASS_ChannelSetSync(_currentStream, BASSSync.BASS_SYNC_END, 0, _endSyncProc, IntPtr.Zero);
+                int syncHandle = Bass.BASS_ChannelSetSync(_currentStream, BASSSync.BASS_SYNC_END, 0, _endSyncProc, IntPtr.Zero);
+                if (syncHandle == 0)
+                {
+                    int error = (int)Bass.BASS_ErrorGetCode();
+                    App.LogException(new InvalidOperationException($"BASS_ChannelSetSync failed: {error}"), "LoadTrack SyncError");
+                }
             }
 
             IsPlaying = false;

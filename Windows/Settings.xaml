@@ -6,7 +6,6 @@
         xmlns:local="clr-namespace:QAMP"
         xmlns:converters="clr-namespace:QAMP.Converters"
         xmlns:viewModels="clr-namespace:QAMP.ViewModels"
-        xmlns:services="clr-namespace:QAMP.Services"
         xmlns:dialogs="clr-namespace:QAMP.Dialogs"
         xmlns:system="clr-namespace:System;assembly=mscorlib"
         mc:Ignorable="d"
@@ -55,7 +54,7 @@
                         WindowChrome.IsHitTestVisibleInChrome="True">
                 <Button x:Name="BtnClose"
                         Style="{StaticResource CloseButtonStyle}"
-                        Click="CancelButton_Click">
+                        Click="CloseButton_Click">
                     <Path Data="{StaticResource closeGeometry}"
                           Fill="{DynamicResource AccentBrush}"
                           Stretch="Uniform"
@@ -117,6 +116,7 @@
                 <ListBoxItem Content="{DynamicResource LngGraphics}"/>
                 <ListBoxItem Content="{DynamicResource LngSystem}"/>
                 <ListBoxItem Content="{DynamicResource LngHotKeys}"/>
+                <ListBoxItem Content="{DynamicResource LngIconsForSettings}"/>
             </ListBox>
 
             <ScrollViewer x:Name="SettingsContentScrollViewer"
@@ -125,6 +125,7 @@
                           HorizontalScrollBarVisibility="Disabled">
                 <Grid Margin="20">
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
@@ -201,6 +202,23 @@
                                                     Click="AddThemeButton_Click"/>
                                         </Grid>
                                     </GroupBox>
+                                </StackPanel>
+                            </GroupBox>
+
+                            <GroupBox Header="{DynamicResource LngStyleLikeOS}"
+                                      Margin="0,0,0,10"
+                                      ToolTip="{DynamicResource LngWhatIsSystemAppearanceWatcher}"
+                                      Foreground="{DynamicResource ForegroundBrush}">
+                                <StackPanel Margin="10">
+                                    <RadioButton x:Name="EnabledStyleLikeOS"
+                                                 Content="{DynamicResource LngVisualizerEnabled}"
+                                                 Margin="0,0,0,10"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="CheckSystemAppearanceWatcher"/>
+                                    <RadioButton x:Name="DisabledStyleLikeOS"
+                                                 Content="{DynamicResource LngVisualizerDisabled}"
+                                                 Foreground="{DynamicResource ForegroundBrush}"
+                                                 Checked="CheckSystemAppearanceWatcher"/>
                                 </StackPanel>
                             </GroupBox>
 
@@ -527,6 +545,56 @@
                                                 IsSnapToTickEnabled="True"
                                                 ValueChanged="SpectrumColumnsSlider_ValueChanged"/>
                                     </DockPanel>
+                                    <Separator Margin="0,0,0,10"
+                                               Background="{DynamicResource BorderBrush}"/>
+
+                                    <TextBlock Text="{DynamicResource LngHeightSpectrum}"
+                                               Foreground="{DynamicResource ForegroundBrush}"
+                                               Margin="0,10,0,5"/>
+                                    <TextBox x:Name="HeightSpectrum"
+                                             Width="200"
+                                             HorizontalAlignment="Left"
+                                             TextChanged="HeihtSpectrumTextChanged"
+                                             Foreground="{DynamicResource ForegroundBrush}"
+                                             Background="{DynamicResource TertiaryBackgroundBrush}"
+                                             BorderBrush="{DynamicResource BorderBrush}"/>
+
+                                    <TextBlock Text="{DynamicResource LngTotalSpacingRatio}"
+                                               Foreground="{DynamicResource ForegroundBrush}"
+                                               Margin="0,10,0,5"/>
+                                    <TextBox x:Name="SpectrumTotalSpacingRatioTextBox"
+                                             Width="200"
+                                             HorizontalAlignment="Left"
+                                             Foreground="{DynamicResource ForegroundBrush}"
+                                             Background="{DynamicResource TertiaryBackgroundBrush}"
+                                             BorderBrush="{DynamicResource BorderBrush}"
+                                             LostFocus="SpectrumNumberTextBox_LostFocus"
+                                             KeyDown="SpectrumNumberTextBox_KeyDown"/>
+
+                                    <TextBlock Text="{DynamicResource LngThicknessRatio}"
+                                               Foreground="{DynamicResource ForegroundBrush}"
+                                               Margin="0,10,0,5"/>
+                                    <TextBox x:Name="SpectrumThicknessTextBox"
+                                             Width="200"
+                                             HorizontalAlignment="Left"
+                                             Foreground="{DynamicResource ForegroundBrush}"
+                                             Background="{DynamicResource TertiaryBackgroundBrush}"
+                                             BorderBrush="{DynamicResource BorderBrush}"
+                                             LostFocus="SpectrumNumberTextBox_LostFocus"
+                                             KeyDown="SpectrumNumberTextBox_KeyDown"/>
+
+                                    <TextBlock Text="{DynamicResource LngPeakHeightRatio}"
+                                               Foreground="{DynamicResource ForegroundBrush}"
+                                               Margin="0,10,0,5"/>
+                                    <TextBox x:Name="SpectrumPeakHeightTextBox"
+                                             Width="200"
+                                             HorizontalAlignment="Left"
+                                             Foreground="{DynamicResource ForegroundBrush}"
+                                             Background="{DynamicResource TertiaryBackgroundBrush}"
+                                             BorderBrush="{DynamicResource BorderBrush}"
+                                             LostFocus="SpectrumNumberTextBox_LostFocus"
+                                             KeyDown="SpectrumNumberTextBox_KeyDown"/>
+
                                 </StackPanel>
                             </GroupBox>
                             <GroupBox Header="{DynamicResource LngGradientSpectrum}"
@@ -558,6 +626,10 @@
                                              Foreground="{DynamicResource ForegroundBrush}"
                                              Background="{DynamicResource TertiaryBackgroundBrush}"
                                              BorderBrush="{DynamicResource BorderBrush}"/>
+                                    <TextBlock x:Name="ColorPreviewSpectrumGradientStartColor"
+                                               Margin="0,10,0,0"
+                                               FontSize="14"
+                                               Foreground="{DynamicResource ForegroundBrush}"/>
 
                                     <TextBlock Text="{DynamicResource LngGradientEndHex}"
                                                Foreground="{DynamicResource ForegroundBrush}"
@@ -569,6 +641,10 @@
                                              Foreground="{DynamicResource ForegroundBrush}"
                                              Background="{DynamicResource TertiaryBackgroundBrush}"
                                              BorderBrush="{DynamicResource BorderBrush}"/>
+                                    <TextBlock x:Name="ColorPreviewSpectrumGradientEndColor"
+                                               Margin="0,10,0,0"
+                                               FontSize="14"
+                                               Foreground="{DynamicResource ForegroundBrush}"/>
 
                                     <Separator Margin="0,10"
                                                Background="{DynamicResource BorderBrush}"/>
@@ -884,6 +960,15 @@
                                             Click="OpenAppLocation_Click"/>
 
                                     <Button Style="{StaticResource ModernPlayerButton}"
+                                            x:Name="CheckDB"
+                                            Margin="0,0,0,10"
+                                            Width="Auto"
+                                            Height="30"
+                                            ToolTip="{DynamicResource LngToolTipCheckDbForBrokenFiles}"
+                                            Content="{DynamicResource LngCheckDB}"
+                                            Click="CheckDB_Click"/>
+
+                                    <Button Style="{StaticResource ModernPlayerButton}"
                                             x:Name="ResetAllSettings"
                                             Margin="0,0,0,10"
                                             Width="Auto"
@@ -1144,6 +1229,62 @@
                         </Grid>
                     </GroupBox>
 
+                    <GroupBox x:Name="IconsSettingsSection"
+                              Grid.Row="5"
+                              Header="{DynamicResource LngIconsForSettings}"
+                              Margin="0,0,0,20"
+                              Visibility="Collapsed"
+                              Foreground="{DynamicResource ForegroundBrush}">
+                        <StackPanel Margin="10">
+                            <TextBlock Text="{DynamicResource LngIconsEditInstruction}"
+                                       TextWrapping="Wrap"
+                                       Margin="0,0,0,10"
+                                       Foreground="{DynamicResource ForegroundBrush}"/>
+                            <CheckBox x:Name="UseOriginalIconsCheckBox"
+                                      Content="{DynamicResource LngUseOriginalIcons}"
+                                      Margin="0,0,0,10"
+                                      Foreground="{DynamicResource ForegroundBrush}"
+                                      Checked="UseOriginalIconsCheckBox_Changed"
+                                      Unchecked="UseOriginalIconsCheckBox_Changed"/>
+                            <TextBlock x:Name="IconsFileStatus"
+                                       Margin="0,0,0,10"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource ForegroundBrush}"/>
+                            <ItemsControl x:Name="IconGeometriesItemsControl">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,0,0,10">
+                                            <TextBlock Text="{Binding Key}"
+                                                       FontStyle="Italic"
+                                                       Margin="0,0,0,4"
+                                                       Foreground="{DynamicResource ForegroundBrush}"/>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBox Grid.Column="0"
+                                                         Text="{Binding GeometryData, UpdateSourceTrigger=PropertyChanged}"
+                                                         Height="Auto"
+                                                         VerticalContentAlignment="Center"
+                                                         TextWrapping="NoWrap"
+                                                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                                         Foreground="{DynamicResource ForegroundBrush}"
+                                                         Background="{DynamicResource TertiaryBackgroundBrush}"
+                                                         BorderBrush="{DynamicResource BorderBrush}"/>
+                                                <Button Grid.Column="1"
+                                                        Style="{StaticResource ModernPlayerButton}"
+                                                        Content="{DynamicResource LngResetIconGeometry}"
+                                                        Margin="8,0,0,0"
+                                                        Padding="10,0"
+                                                        Click="ResetIconGeometry_Click"/>
+                                            </Grid>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </GroupBox>
                 </Grid>
             </ScrollViewer>
         </Grid>

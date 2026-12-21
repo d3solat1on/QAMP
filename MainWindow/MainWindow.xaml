@@ -59,7 +59,7 @@
                                     Margin="10,0,0,0"
                                     WindowChrome.IsHitTestVisibleInChrome="True">
                                 <TextBlock Text="QAMP"
-                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Foreground="{DynamicResource AccentBrush}"
                                            FontWeight="Bold"/>
                         </StackPanel>
 
@@ -1445,7 +1445,7 @@
                                                                             Orientation="Horizontal"
                                                                             VerticalAlignment="Bottom">
                                                                         <TextBlock
-                                                                                Foreground="{DynamicResource TextBrush}"
+                                                                                Foreground="{DynamicResource CentralPanelSecondaryForeground}"
                                                                                 FontSize="13">
                                                                                 <Run Text="{Binding CurrentPlaylist.TrackCountDisplay, Mode=OneWay}"/>
                                                                                 <Run Text=""/>
@@ -1454,13 +1454,14 @@
                                                                         <TextBlock Text=" • "
                                                                                    Foreground="{DynamicResource TextBrush}"/>
                                                                         <TextBlock Text="{Binding CurrentPlaylist.TotalDurationDisplay}"
-                                                                                   Foreground="{DynamicResource TextBrush}"
+                                                                                   Foreground="{DynamicResource CentralPanelSecondaryForeground}"
                                                                                    FontSize="13"/>
                                                                         <TextBlock Text=" • "
-                                                                                   Foreground="{DynamicResource TextBrush}"/>
+                                                                                   Foreground="{DynamicResource CentralPanelSecondaryForeground}"/>
                                                                         <TextBlock Text="{Binding CurrentPlaylist.CreatedDate, StringFormat=\{0:dd\\.MM\\.yyyy\}}"
-                                                                                   Foreground="{DynamicResource TextBrush}"
+                                                                                   Foreground="{DynamicResource CentralPanelSecondaryForeground}"
                                                                                    FontSize="13"/>
+                                                                                   <!-- ?? TextBrush ?? -->
                                                                 </StackPanel>
                                                         </Grid>
                                                 </Grid>

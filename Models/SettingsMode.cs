@@ -79,6 +79,7 @@ public class GraphicsSettings : ObservableSettings
     private string? _customBackgroundUpDownPath;
     private bool _useCustomBackgroundUpDown;
     private bool _useCustomBackground;
+    public bool FollowOsWindows { get; set; } = true;
     public int SpectrumFps { get; set; } = 60;
     public bool IsVisualizerEnabled { get; set; } = true;
     public int VisualizerBarCount { get; set; } = 64;
@@ -87,8 +88,12 @@ public class GraphicsSettings : ObservableSettings
     public string SpectrumGradientEndColor { get; set; } = "#4338ca";
     public Visualization.SpectrumDisplayType SpectrumType { get; set; } = Visualization.SpectrumDisplayType.Bars;
     public Visualization.SpectrumGradientType GradientType { get; set; } = Visualization.SpectrumGradientType.Horizontal;
-    public string ColorScheme { get; set; } = "Dark";
-    public string AccentColor { get; set; } = "#1db954";
+    public int SpectrumHeight { get; set; } = 150;
+    public double TotalSpacingRatio { get; set; } = 0.25;
+    public double PeakHeight { get; set; } = 1.25;
+    public double Thickness { get; set; } = 2;
+    public string ColorScheme { get; set; } = WindowsAccentHelper.GetWindowsColorSchemeOrDefault();
+    public string AccentColor { get; set; } = WindowsAccentHelper.GetWindowsAccentHexOrDefault();
     public string TextBrush { get; set; } = "#FFFFFF";
     public int CurrentRound { get; set; } = 0;
     public string SelectedFontName { get; set; } = "GOST type A [GOSTA]";
@@ -148,6 +153,7 @@ public class GraphicsSettings : ObservableSettings
 public class IconSettings : ObservableSettings
 {
     public Dictionary<string, string> CustomIcons { get; set; } = [];
+    public bool UseOriginalIcons { get; set; }
 }
 
 public class HotkeysSettings : ObservableSettings

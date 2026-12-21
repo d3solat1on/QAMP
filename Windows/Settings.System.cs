@@ -8,6 +8,7 @@ using Microsoft.Win32;
 using QAMP.Dialogs;
 using QAMP.Models;
 using QAMP.Services;
+using QAMP.ViewModels;
 
 namespace QAMP.Windows
 {
@@ -146,6 +147,124 @@ namespace QAMP.Windows
             IconHelper.ApplyTrayColumnVisibility();
             SettingsManager.Instance.SaveSystem();
         }
+
+        private async void CheckDB_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                List<BrokenTrackInfo> brokenTracks = await Task.Run(DatabaseService.FindBrokenTracks);
+                if (brokenTracks.Count == 0)
+                {
+                    string noTracksMessage = Application.Current.TryFindResource("LngBrokenTracksNone") as string
+                                             ?? "No missing tracks were found.";
+                    await SettingsInfoToast.ShowAsync(noTracksMessage);
+                    return;
+                }
+
+                string summaryFormat = Application.Current.TryFindResource("LngBrokenTracksConfirmFormat") as string
+                                       ?? "Found {0} tracks whose files are unavailable. Delete them from the library and playlists?";
+                string report = BuildBrokenTracksReport(brokenTracks);
+                var dialog = new BrokenTracksDialog(
+                    string.Format(summaryFormat, brokenTracks.Count),
+                    report)
+                {
+                    Owner = this
+                };
+
+                if (dialog.ShowDialog() != true)
+                    return;
+
+                int[] brokenTrackIds = brokenTracks.Select(static track => track.Id).ToArray();
+                List<int> deletedTrackIds = await Task.Run(() => DatabaseService.DeleteBrokenTracks(brokenTrackIds));
+                if (deletedTrackIds.Count == 0)
+                {
+                    string noTracksMessage = Application.Current.TryFindResource("LngBrokenTracksNone") as string
+                                             ?? "No missing tracks were found.";
+                    await SettingsInfoToast.ShowAsync(noTracksMessage);
+                    return;
+                }
+
+                RemoveBrokenTracksFromMemory(deletedTrackIds);
+
+                string deletedFormat = Application.Current.TryFindResource("LngBrokenTracksDeletedFormat") as string
+                                       ?? "Removed {0} unavailable tracks.";
+                await SettingsInfoToast.ShowAsync(string.Format(deletedFormat, deletedTrackIds.Count));
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Failed to check the database for broken tracks: {ex}");
+                App.LogException(ex, "Check database for broken tracks");
+                string errorMessage = Application.Current.TryFindResource("LngUnsuccessful") as string
+                                      ?? "Operation failed.";
+                NotificationWindow.Show($"{errorMessage} {ex.Message}", this);
+            }
+        }
+
+        private static string BuildBrokenTracksReport(IEnumerable<BrokenTrackInfo> brokenTracks)
+        {
+            string pathLabel = Application.Current.TryFindResource("LngBrokenTracksPathLabel") as string ?? "Path";
+            string playlistsLabel = Application.Current.TryFindResource("LngBrokenTracksPlaylistsLabel") as string
+                                    ?? "Playlists";
+            string notInPlaylist = Application.Current.TryFindResource("LngBrokenTracksNotInPlaylist") as string
+                                   ?? "Not in a playlist";
+            var report = new System.Text.StringBuilder();
+
+            foreach (BrokenTrackInfo track in brokenTracks)
+            {
+                string title = string.IsNullOrWhiteSpace(track.Name)
+                    ? System.IO.Path.GetFileNameWithoutExtension(track.Path)
+                    : track.Name;
+                string trackLabel = string.IsNullOrWhiteSpace(track.Executor)
+                    ? title
+                    : $"{title} — {track.Executor}";
+                string playlists = track.PlaylistNames.Count == 0
+                    ? notInPlaylist
+                    : string.Join(", ", track.PlaylistNames);
+
+                report.AppendLine(trackLabel);
+                report.AppendLine($"  {pathLabel}: {track.Path}");
+                report.AppendLine($"  {playlistsLabel}: {playlists}");
+                report.AppendLine();
+            }
+
+            return report.ToString();
+        }
+
+        private static void RemoveBrokenTracksFromMemory(IEnumerable<int> trackIds)
+        {
+            HashSet<int> removedIds = trackIds.ToHashSet();
+            MusicLibrary library = MusicLibrary.Instance;
+            var playlists = library.Playlists.ToList();
+
+            if (library.CurrentPlaylist != null && !playlists.Contains(library.CurrentPlaylist))
+                playlists.Add(library.CurrentPlaylist);
+            if (library.PlayingPlaylist != null && !playlists.Contains(library.PlayingPlaylist))
+                playlists.Add(library.PlayingPlaylist);
+
+            foreach (Playlist playlist in playlists)
+            {
+                Track[] remainingTracks = playlist.Tracks
+                    .Where(track => !removedIds.Contains(track.Id))
+                    .ToArray();
+                if (remainingTracks.Length != playlist.Tracks.Count)
+                    playlist.ReplaceTracks(remainingTracks);
+            }
+
+            PlayerService player = PlayerService.Instance;
+            player._actualPlayingQueue.RemoveAll(track => removedIds.Contains(track.Id));
+            player.ShuffledQueue.RemoveAll(track => removedIds.Contains(track.Id));
+
+            if (Application.Current.MainWindow is MainWindow mainWindow)
+            {
+                mainWindow.SyncPlaybackQueueWithCurrentState();
+            }
+            else
+            {
+                foreach (Track track in library.PlaybackQueue.Where(track => removedIds.Contains(track.Id)).ToList())
+                    library.PlaybackQueue.Remove(track);
+            }
+        }
+
         private void ApplyAutoLaunchSetting(bool isEnabled)
         {
             if (!OperatingSystem.IsWindows())

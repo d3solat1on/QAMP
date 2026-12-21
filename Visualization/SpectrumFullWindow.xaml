@@ -2,7 +2,6 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vis="clr-namespace:QAMP.Visualization"
-        xmlns:local="clr-namespace:QAMP.Visualization"
         xmlns:converters="clr-namespace:QAMP.Converters"
         Title="SpectrumFullWindow"
         WindowStyle="None"

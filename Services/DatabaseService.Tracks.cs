@@ -4,6 +4,13 @@ using QAMP.Models;
 
 namespace QAMP.Services;
 
+public sealed record BrokenTrackInfo(
+    int Id,
+    string Path,
+    string Name,
+    string Executor,
+    IReadOnlyList<string> PlaylistNames);
+
 public partial class DatabaseService
 {
     public static bool IncrementTrackPlayCount(int trackId)
@@ -91,6 +98,115 @@ public partial class DatabaseService
         cmd.Parameters.AddWithValue("$bpm", track.BPM);
         cmd.Parameters.AddWithValue("$path", track.Path);
         cmd.ExecuteNonQuery();
+    }
+    public static List<BrokenTrackInfo> FindBrokenTracks()
+    {
+        var tracksById = new Dictionary<int, (string Path, string Name, string Executor, HashSet<string> Playlists)>();
+
+        using (var connection = new SqliteConnection(_connectionString))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = @"
+                SELECT t.Id, t.Path, t.Name, t.Executor, p.Name
+                FROM Tracks t
+                LEFT JOIN PlaylistTracks pt ON pt.TrackId = t.Id
+                LEFT JOIN Playlists p ON p.Id = pt.PlaylistId
+                ORDER BY t.Id, p.Name";
+
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                int id = reader.GetInt32(0);
+                string path = reader.IsDBNull(1) ? string.Empty : reader.GetString(1);
+                string name = reader.IsDBNull(2) ? string.Empty : reader.GetString(2);
+                string executor = reader.IsDBNull(3) ? string.Empty : reader.GetString(3);
+
+                if (!tracksById.TryGetValue(id, out var track))
+                {
+                    track = (path, name, executor, new HashSet<string>());
+                    tracksById.Add(id, track);
+                }
+
+                if (!reader.IsDBNull(4))
+                    track.Playlists.Add(reader.GetString(4));
+            }
+        }
+
+        return tracksById
+            .Where(static entry => !IsFileAccessible(entry.Value.Path))
+            .Select(static entry => new BrokenTrackInfo(
+                entry.Key,
+                entry.Value.Path,
+                entry.Value.Name,
+                entry.Value.Executor,
+                entry.Value.Playlists.OrderBy(static name => name).ToArray()))
+            .OrderBy(static track => track.Name)
+            .ThenBy(static track => track.Path)
+            .ToList();
+    }
+
+    public static List<int> DeleteBrokenTracks(IEnumerable<int> trackIds)
+    {
+        int[] ids = trackIds.Distinct().ToArray();
+        if (ids.Length == 0)
+            return [];
+
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+
+        using var pathCommand = connection.CreateCommand();
+        pathCommand.Transaction = transaction;
+        pathCommand.CommandText = "SELECT Path FROM Tracks WHERE Id = $trackId";
+        var pathTrackId = pathCommand.Parameters.Add("$trackId", SqliteType.Integer);
+
+        using var historyCommand = connection.CreateCommand();
+        historyCommand.Transaction = transaction;
+        historyCommand.CommandText = "DELETE FROM TrackPlayHistory WHERE TrackId = $trackId";
+        var historyTrackId = historyCommand.Parameters.Add("$trackId", SqliteType.Integer);
+
+        using var playlistCommand = connection.CreateCommand();
+        playlistCommand.Transaction = transaction;
+        playlistCommand.CommandText = "DELETE FROM PlaylistTracks WHERE TrackId = $trackId";
+        var playlistTrackId = playlistCommand.Parameters.Add("$trackId", SqliteType.Integer);
+
+        using var trackCommand = connection.CreateCommand();
+        trackCommand.Transaction = transaction;
+        trackCommand.CommandText = "DELETE FROM Tracks WHERE Id = $trackId";
+        var trackIdParameter = trackCommand.Parameters.Add("$trackId", SqliteType.Integer);
+
+        var deletedIds = new List<int>(ids.Length);
+        foreach (int id in ids)
+        {
+            pathTrackId.Value = id;
+            object? pathValue = pathCommand.ExecuteScalar();
+            if (pathValue is not string path || IsFileAccessible(path))
+                continue;
+
+            historyTrackId.Value = id;
+            historyCommand.ExecuteNonQuery();
+
+            playlistTrackId.Value = id;
+            playlistCommand.ExecuteNonQuery();
+
+            trackIdParameter.Value = id;
+            if (trackCommand.ExecuteNonQuery() > 0)
+                deletedIds.Add(id);
+        }
+
+        if (deletedIds.Count > 0)
+            RefreshDynamicPlaylistTracks(connection, transaction);
+        transaction.Commit();
+        if (deletedIds.Count > 0)
+            StatisticsChanged?.Invoke();
+
+        return deletedIds;
+    }
+
+    private static bool IsFileAccessible(string path)
+    {
+        return System.IO.File.Exists(path);
     }
 
     public static void DeleteTrackCompletely(int trackId)
